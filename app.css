@@ -188,3 +188,18 @@ header.top.flat .wrap{height:50px}
 .hl.g{border-bottom-color:var(--coral-d)}
 .st .ic svg{transform:rotate(-6deg);filter:drop-shadow(0 2px 0 rgba(52,48,63,.15))}
 .st.x .ic svg{transform:rotate(5deg)}
+#rankt,#rankb{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#rankt:active,#rankb:active{transform:scale(.97)}
+.st small.tapme{margin-top:auto;padding-top:4px;font-weight:700;opacity:.75}
+.rklist{display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow:auto}
+.rkrow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:14px;background:var(--soft)}
+.rkrow.got{background:var(--blue-l)}
+.rkrow.cur{background:var(--blue);box-shadow:inset 0 0 0 2px var(--ink)}
+.rkic{width:76px;flex:none;display:flex;justify-content:center}
+.rkic svg{width:34px;height:34px}
+.lock{font-size:11px;font-weight:700;color:var(--mut);background:#fff;border:1.5px dashed var(--line);border-radius:999px;padding:4px 8px;white-space:nowrap}
+.rkn{flex:1;display:flex;flex-direction:column}
+.rkn b{font-family:"Bricolage Grotesque",Inter,sans-serif;font-size:16px}
+.rkrow.lk .rkn b{color:var(--mut)}
+.rkxp{font-size:12px;font-weight:600;color:var(--mut);text-align:right}
+.rkrow.cur .rkxp{color:var(--ink)}

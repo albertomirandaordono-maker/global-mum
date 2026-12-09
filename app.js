@@ -159,6 +159,20 @@ function deck() { const out = []; M.forEach((m) => { if (isDone(m.id)) for (cons
 const dueCards = () => { const now = Date.now(); return deck().filter((c) => !G.cards[c.k] || G.cards[c.k].d <= now); };
 
 // ---------- Today ----------
+
+// ---------- rank ladder (tap the rank tile) ----------
+const RANK_ZH = [`游客`, `访客`, `新来的`, `邻居`, `本地人`, `自己人`, `大使`, `环球妈妈`];
+function openRanks() {
+  const r = rankOf(G.xp);
+  const rows = GM.ranks.map(([xp, name], i) => {
+    const got = i <= r.i;
+    return `<div class="rkrow ${got ? "got" : "lk"} ${i === r.i ? "cur" : ""}">
+      <span class="rkic">${got ? CART.medal : `<span class="lock">🔒 Locked</span>`}</span>
+      <span class="rkn"><b>${i + 1}. ${esc(name)}</b>${Z(RANK_ZH[i])}</span>
+      <span class="rkxp">${i === r.i ? "You are here" : xp.toLocaleString("en") + " XP"}</span></div>`;
+  }).join("");
+  openSheet(`<div><h2>All ranks</h2>${Z("所有等级")}</div><p class="sub">${r.next ? `${r.next[0] - G.xp} XP to ${esc(r.next[1])}.` : "You reached the top rank!"}</p><div class="rklist">${rows}</div>`);
+}
 function viewToday() {
   head({}); const h = new Date().getHours();
   const hi = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
@@ -185,14 +199,15 @@ function viewToday() {
     <div class="stats3">
       <div class="st f"><span class="ic">${CART.flame}</span><b>${streakNow()}</b><span>day streak</span>${G.freezes ? `<small>😴 ${G.freezes} nap day${G.freezes > 1 ? "s" : ""}</small>` : `<small>${activeToday() ? "done today ✓" : "study today!"}</small>`}</div>
       <div class="st x"><span class="ic">${CART.star}</span><b>${G.xp}</b><span>XP</span><small>+${G.days[ymd()] || 0} today</small></div>
-      <div class="st r"><span class="ic">${CART.medal}</span><b class="rk">${esc(r.name)}</b><span>rank ${r.i + 1} of 8</span><small>${r.next ? r.next[0] - G.xp + " XP to go" : "top rank"}</small></div>
+      <div class="st r" id="rankt" role="button"><span class="ic">${CART.medal}</span><b class="rk">${esc(r.name)}</b><span>rank ${r.i + 1} of 8</span><small>${r.next ? r.next[0] - G.xp + " XP to go" : "top rank"}</small><small class="tapme">See all ranks ›</small></div>
     </div>
-    ${r.next ? `<div class="rankbar"><div class="row" style="justify-content:space-between;font-size:12px;color:var(--mut)"><span>${esc(r.name)}</span><span>Next: <b style="color:var(--ink)">${esc(r.next[1])}</b></span></div><div class="rb"><div style="width:${Math.round(((G.xp - GM.ranks[r.i][0]) / (r.next[0] - GM.ranks[r.i][0])) * 100)}%"></div></div></div>` : ""}
+    ${r.next ? `<div class="rankbar" id="rankb" role="button"><div class="row" style="justify-content:space-between;font-size:12px;color:var(--mut)"><span>${esc(r.name)}</span><span>Next: <b style="color:var(--ink)">${esc(r.next[1])}</b></span></div><div class="rb"><div style="width:${Math.round(((G.xp - GM.ranks[r.i][0]) / (r.next[0] - GM.ranks[r.i][0])) * 100)}%"></div></div></div>` : ""}
     ${dec ? `<a class="advent" href="#advent"><div class="row" style="justify-content:space-between"><b class="disp" style="font-size:16px">Advent calendar</b><span style="font-size:12px;opacity:.9">${readyDoors ? readyDoors + " door" + (readyDoors > 1 ? "s" : "") + " ready to open!" : "Tap to see the doors"}</span></div><div class="doors7">${strip}</div></a>` : ""}
     ${main}
     ${diary}
     <div class="row"><a class="tile" href="#cards"><b>${due} card${due === 1 ? "" : "s"}</b><span>to review</span></a><a class="tile" href="#mistakes"><b>${G.mistakes.length} mistake${G.mistakes.length === 1 ? "" : "s"}</b><span>back in Grammar Gym</span></a></div>
   </div>`;
+  [$("#rankt"), $("#rankb")].forEach((e) => e && (e.onclick = openRanks));
 }
 
 // ---------- text with highlights ----------
