@@ -19,6 +19,7 @@ const findM = (id) => M.find((m) => m.id === id);
 const pad = (x) => String(x).padStart(2, "0");
 const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const dayDiff = (a, b) => Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / DAY);
+const activeToday = () => G.last === ymd();
 const streakNow = () => { if (!G.last) return 0; const gap = dayDiff(G.last, ymd()) - 1; return gap <= G.freezes ? G.streak : 0; };
 function activity(xp = 0) {
   const t = ymd();
@@ -116,15 +117,34 @@ let ROUTE = "today";
 function head(opts) {
   if (opts) head.o = opts; const o = head.o || {};
   const left = o.back ? `<a class="back" href="${o.back}" aria-label="Back">${BACK}</a><div style="flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.title || "")}</div>`
-    : `<a class="brand" href="#today"><img src="icon-180.png" alt="">GLOBAL MUM</a>`;
+    : `<div style="flex:1"></div>`;
+  document.querySelector("header.top").classList.toggle("flat", !o.back);
   $("#head").innerHTML = `${left}<button class="zhbtn zh ${S.zh ? "on" : ""}" id="zhb" aria-label="Show Chinese translations">中</button>${o.back ? "" : `<a class="iconbtn" href="#settings" aria-label="Settings">${GEAR}</a>`}`;
   $("#zhb").onclick = () => { S.zh = !S.zh; saveS(); document.body.classList.toggle("zhon", S.zh); $("#zhb").classList.toggle("on", S.zh); toast(S.zh ? "中文翻译：开 · Chinese on" : "中文翻译：关 · Chinese off"); };
 }
 function tabs() {
-  const T = [["today", "Today"], ["journey", "Journey"], ["practice", "Practice"], ["fridge", "Fridge"]];
+  const T = [["today", "Today", ICON.today], ["journey", "Journey", ICON.journey], ["practice", "Practice", ICON.practice], ["fridge", "Fridge", ICON.fridge]];
   const on = { today: "today", journey: "journey", chapter: "journey", practice: "practice", cards: "practice", gym: "practice", fridge: "fridge", advent: "today" }[ROUTE] || "";
-  $("#tabs").innerHTML = T.map(([k, l]) => `<a href="#${k}" class="${on === k ? "on" : ""}"><i></i>${l}</a>`).join("");
+  $("#tabs").innerHTML = T.map(([k, l, ic]) => `<a href="#${k}" class="${on === k ? "on" : ""}" aria-label="${l}">${ic}<span>${l}</span></a>`).join("");
 }
+
+const sv = (d, w = 24) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  today: sv('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
+  journey: sv('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'),
+  practice: sv('<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>'),
+  fridge: sv('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M9 5v2M9 13v4"/>'),
+  star: sv('<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.3l1.1-6.2L3 9.7l6.2-.9z"/>', 26),
+  badge: sv('<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>', 26),
+  flame: sv('<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 1 1.5 2 2 3-5z"/>', 26)
+};
+// bottom bar: glass pill that shrinks to icons when scrolling or idle; expands on touch
+let navT;
+function navMax() { const n = $("nav.tabs"); n.classList.remove("min"); clearTimeout(navT); navT = setTimeout(navMin, 3500); }
+function navMin() { $("nav.tabs").classList.add("min"); }
+window.addEventListener("scroll", () => { navMin(); }, { passive: true });
+document.addEventListener("DOMContentLoaded", () => {});
+setTimeout(() => { const n = $("nav.tabs"); n.addEventListener("touchstart", navMax, { passive: true }); n.addEventListener("mouseenter", navMax); }, 0);
 
 // ---------- flashcards ----------
 const INTERVAL = [0, 1, 2, 4, 8, 16, 32];
@@ -155,7 +175,12 @@ function viewToday() {
   const due = dueCards().length;
   $("#view").innerHTML = `<div class="stack">
     <div><h1>${hi}, Chloe</h1>${Z(h < 12 ? "早上好，Chloe" : h < 18 ? "下午好，Chloe" : "晚上好，Chloe")}</div>
-    <div class="grid3"><div class="stat"><b>${FLAME}${streakNow()}</b><span>day streak${G.freezes ? " · " + G.freezes + " 😴" : ""}</span></div><div class="stat"><b>${G.xp}</b><span>XP</span></div><div class="stat"><b style="font-size:17px;line-height:24px">${esc(r.name)}</b><span>rank ${r.i + 1} of 8</span></div></div>
+    <div class="stats3">
+      <div class="st f"><span class="ic">${ICON.flame}</span><b>${streakNow()}</b><span>day streak</span>${G.freezes ? `<small>😴 ${G.freezes} nap day${G.freezes > 1 ? "s" : ""}</small>` : `<small>${activeToday() ? "done today ✓" : "study today!"}</small>`}</div>
+      <div class="st x"><span class="ic">${ICON.star}</span><b>${G.xp}</b><span>XP</span><small>+${G.days[ymd()] || 0} today</small></div>
+      <div class="st r"><span class="ic">${ICON.badge}</span><b class="rk">${esc(r.name)}</b><span>rank ${r.i + 1} of 8</span><small>${r.next ? r.next[0] - G.xp + " XP to go" : "top rank"}</small></div>
+    </div>
+    ${r.next ? `<div class="rankbar"><div class="row" style="justify-content:space-between;font-size:12px;color:var(--mut)"><span>${esc(r.name)}</span><span>Next: <b style="color:var(--ink)">${esc(r.next[1])}</b></span></div><div class="rb"><div style="width:${Math.round(((G.xp - GM.ranks[r.i][0]) / (r.next[0] - GM.ranks[r.i][0])) * 100)}%"></div></div></div>` : ""}
     ${dec ? `<a class="advent" href="#advent"><div class="row" style="justify-content:space-between"><b class="disp" style="font-size:16px">Advent calendar</b><span style="font-size:12px;opacity:.9">${readyDoors ? readyDoors + " door" + (readyDoors > 1 ? "s" : "") + " ready to open!" : "Tap to see the doors"}</span></div><div class="doors7">${strip}</div></a>` : ""}
     ${main}
     ${diary}
@@ -533,7 +558,7 @@ function route() {
   const [name, arg] = location.hash.replace(/^#/, "").split("/");
   ROUTE = name || "today";
   const V = { today: viewToday, journey: viewJourney, chapter: viewChapter, m: () => viewMission(arg), boss: () => viewBoss(arg), exam: viewExam, practice: viewPractice, gym: () => viewGym(arg), mistakes: () => viewGym("mistakes"), cards: viewCards, advent: () => { viewAdvent(); }, fridge: viewFridge, settings: viewSettings };
-  (V[ROUTE] || viewToday)(); tabs(); window.scrollTo(0, 0);
+  (V[ROUTE] || viewToday)(); tabs(); window.scrollTo(0, 0); navMax();
 }
 window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#advent")) advSel = null; route(); });
 document.body.classList.toggle("zhon", S.zh);
