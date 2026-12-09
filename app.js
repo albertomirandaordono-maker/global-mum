@@ -86,7 +86,7 @@ const SPK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke=
 const PLAY = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`;
 const STOP = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
 const BACK = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
-const FLAME = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C64A2F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 1 1.5 2 2 3-5z"/></svg>`;
+const FLAME = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A8435F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 1 1.5 2 2 3-5z"/></svg>`;
 const GEAR = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
 const speakBtn = (text, v = "A") => `<button class="speak" data-say="${esc(text)}" data-v="${v}" aria-label="Listen">${SPK}</button>`;
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-say]"); if (b) { e.preventDefault(); say(b.dataset.say, b.dataset.v); } });
@@ -99,7 +99,7 @@ function toast(msg) {
 }
 function confetti() {
   const c = document.createElement("div"); c.className = "confetti";
-  const cols = ["#C64A2F", "#2C6553", "#E3B04B", "#DCE8F5", "#F3E3DD"];
+  const cols = ["#F2A7B8", "#9ED8BF", "#F8D27A", "#AFD8F0", "#E3D8F5"];
   for (let i = 0; i < 60; i++) { const p = document.createElement("i"); p.style.left = Math.random() * 100 + "%"; p.style.background = cols[i % 5]; p.style.animationDelay = Math.random() * 0.6 + "s"; p.style.transform = `rotate(${Math.random() * 360}deg)`; c.appendChild(p); }
   document.body.appendChild(c); setTimeout(() => c.remove(), 3400);
 }
@@ -239,7 +239,7 @@ function runQuiz(el, list, { record = false, gym = false, onDone, showCount = tr
       if (answered) return; const j = +b.dataset.j; const ok = j === e.a;
       $$(".opt", el).forEach((x) => { x.disabled = true; if (+x.dataset.j === e.a) x.classList.add("ok"); });
       if (!ok) b.classList.add("no");
-      if (e.t === "gap") { $("#gp", el).textContent = e.o[e.a]; $("#gp", el).style.color = ok ? "var(--pine)" : "var(--coral)"; }
+      if (e.t === "gap") { $("#gp", el).textContent = e.o[e.a]; $("#gp", el).style.color = ok ? "var(--pine-d)" : "var(--coral-d)"; }
       finish(ok);
     }));
     if (e.t === "type") {
@@ -301,7 +301,7 @@ function viewMission(id) {
       ${Object.entries(m.vocab).map(([k, v]) => `<div class="vcard"><div class="row" style="justify-content:space-between"><span class="w">${esc(k)}</span>${speakBtn(k + ". " + v.ex)}</div><span class="kick m">${esc(v.pos)}</span><span style="font-size:15px;line-height:1.45">${esc(v.en)}</span><span class="zh" style="color:var(--zh)">${esc(v.zh)}</span><span class="ex">“${esc(v.ex)}”</span></div>`).join("")}${nav()}`;
     if (step === 6) body = `${kick}<div><h1>Say it like a local</h1>${Z("像本地人一样说")}</div><p class="sub">Three sentences you can use today.</p>${Z("今天就能用上的三句话。")}
       ${m.local.map((l) => `<div class="vcard"><div class="row" style="justify-content:space-between;align-items:flex-start"><span style="font-size:18px;font-weight:600;line-height:1.35">${esc(l.en)}</span>${speakBtn(l.en)}</div><span class="zh" style="color:var(--zh)">${esc(l.zh)}</span><span class="ex">${esc(l.when)}</span></div>`).join("")}
-      <div class="card stack s" style="background:var(--ink);color:#fff"><div class="kick" style="color:var(--gold)">🇩🇪 Wort des Tages</div><div class="row" style="justify-content:space-between"><b class="disp" style="font-size:22px">${esc(m.wort.de)}</b>${speakBtn(m.wort.de, "de")}</div><span>${esc(m.wort.en)} · <span class="zh">${esc(m.wort.zh)}</span></span><span style="font-size:13px;color:#C9CEDA">${esc(m.wort.note)}</span></div>${nav()}`;
+      <div class="card stack s" style="background:var(--blue-l)"><div class="kick" style="color:var(--blue-d)">🇩🇪 Wort des Tages</div><div class="row" style="justify-content:space-between"><b class="disp" style="font-size:22px">${esc(m.wort.de)}</b>${speakBtn(m.wort.de, "de")}</div><span>${esc(m.wort.en)} · <span class="zh">${esc(m.wort.zh)}</span></span><span style="font-size:13px;color:var(--mut)">${esc(m.wort.note)}</span></div>${nav()}`;
     if (step === 7) body = `${kick}<div><h1>Your turn</h1>${Z("轮到你了")}</div><div class="card p12"><p style="margin:0;line-height:1.5">${esc(m.turn.en)}</p><p class="zh" style="margin:6px 0 0;color:var(--zh);font-size:14px">${esc(m.turn.zh)}</p></div>
       <textarea id="tt" placeholder="Write here… (Train and Fire Truck are welcome!)">${esc(G.turns[id] || "")}</textarea>
       <button class="btn ghost" id="model">Show the model answer</button><div id="mod"></div>${nav(isDone(id) ? "Done" : "Finish mission")}`;
@@ -343,7 +343,7 @@ function viewBoss(id) {
   let r = -1, got = 0, tot = 0;
   head({ back: "#chapter", title: "Boss · " + b.title });
   const intro = () => {
-    $("#view").innerHTML = `<div class="stack"><div class="hero stack s"><div class="kick" style="color:var(--gold)">${esc(b.day)} · Weekend boss</div><h1 style="font-size:28px">${esc(b.title)}</h1>${Z(TZ[id][0])}<p class="sub">${esc(b.sub)}</p>${Z(TZ[id][1])}<p class="sub">≈ 40 min · win with 80% or more</p></div>
+    $("#view").innerHTML = `<div class="stack"><div class="hero stack s"><div class="kick">${esc(b.day)} · Weekend boss</div><h1 style="font-size:28px">${esc(b.title)}</h1>${Z(TZ[id][0])}<p class="sub">${esc(b.sub)}</p>${Z(TZ[id][1])}<p class="sub">≈ 40 min · win with 80% or more</p></div>
       <div class="kick m">${rounds.length} rounds</div>${rounds.map((x, k) => `<div class="steprow"><span class="num ${k === 0 ? "c" : ""}">${k + 1}</span><div><b style="font-size:15px">${esc(x[0])}</b><div class="sub" style="font-size:13px">${esc(x[1])}</div></div></div>`).join("")}
       ${G.scores[id] ? `<p class="sub center">Best score: ${G.scores[id]}%</p>` : ""}<button class="btn" id="go">Fight the boss</button></div>`;
     $("#go").onclick = () => next(0, 0);
@@ -371,7 +371,7 @@ function viewBoss(id) {
     const rd = $("#rd"); let k = 0, a = 0, n = 0;
     const NAMES = { Mei: "Mei (you)", Lin: "Grandma Lin 外婆", Carmen: "Abuela Carmen", Pablo: "Pablo" };
     rd.innerHTML = `<div class="card p12"><p style="margin:0;line-height:1.5">${esc(b.intro.en)}</p><p class="zh" style="margin:6px 0 0;color:var(--zh);font-size:14px">${esc(b.intro.zh)}</p></div><div id="chat" class="stack s"></div><div id="turn"></div>`;
-    const bubble = (who, text, zh) => `<div style="display:flex;flex-direction:column;align-items:${who === "Mei" ? "flex-end" : "flex-start"}"><span class="sub" style="font-size:11px">${esc(NAMES[who])}</span><div style="max-width:85%;background:${who === "Mei" ? "var(--pine)" : "#fff"};color:${who === "Mei" ? "#fff" : "var(--ink)"};border-radius:16px;padding:10px 12px;font-size:15px;line-height:1.45">${esc(text)}${zh ? `<div class="zh tr" style="font-size:13px;opacity:.8;margin-top:4px">${esc(zh)}</div>` : ""}</div></div>`;
+    const bubble = (who, text, zh) => `<div style="display:flex;flex-direction:column;align-items:${who === "Mei" ? "flex-end" : "flex-start"}"><span class="sub" style="font-size:11px">${esc(NAMES[who])}</span><div style="max-width:85%;background:${who === "Mei" ? "var(--pine)" : "#fff"};color:var(--ink);border-radius:16px;padding:10px 12px;font-size:15px;line-height:1.45">${esc(text)}${zh ? `<div class="zh tr" style="font-size:13px;opacity:.8;margin-top:4px">${esc(zh)}</div>` : ""}</div></div>`;
     const step = () => {
       const L = b.call[k]; if (!L) { $("#turn").innerHTML = `<div class="fb ok">Call finished · ${a}/${n} best answers</div><button class="btn" id="nr" style="margin-top:10px">Next round</button>`; $("#nr").onclick = () => next(a, n); return; }
       if (L.who !== "Mei") { $("#chat").insertAdjacentHTML("beforeend", bubble(L.who, L.en, L.zh)); TTS.play([{ text: clean(L.en), v: "B" }], null, () => {}); k++; $("#turn").innerHTML = `<button class="btn dark" id="cont">Continue</button>`; $("#cont").onclick = step; $("#turn").scrollIntoView({ block: "end", behavior: "smooth" }); return; }
@@ -414,7 +414,7 @@ function viewExam() {
       if (!win) $("#ag").onclick = (e) => { e.preventDefault(); viewExam(); };
     } });
   };
-  $("#view").innerHTML = `<div class="stack"><div class="hero stack s"><div class="kick" style="color:var(--gold)">Final exam</div><h1>Christmas ×4</h1><p class="sub">30 questions: 12 grammar, 10 words and 8 about the texts. Pass with 80% to complete the chapter and win the fridge magnet. You can repeat it as often as you like.</p></div>${G.scores.exam ? `<p class="sub center">Best score: ${G.scores.exam}%</p>` : ""}<button class="btn" id="go">Start the exam</button></div>`;
+  $("#view").innerHTML = `<div class="stack"><div class="hero stack s"><div class="kick">Final exam</div><h1>Christmas ×4</h1><p class="sub">30 questions: 12 grammar, 10 words and 8 about the texts. Pass with 80% to complete the chapter and win the fridge magnet. You can repeat it as often as you like.</p></div>${G.scores.exam ? `<p class="sub center">Best score: ${G.scores.exam}%</p>` : ""}<button class="btn" id="go">Start the exam</button></div>`;
   $("#go").onclick = start;
 }
 
@@ -507,7 +507,7 @@ function viewAdvent() {
     if (d.kind === "colour") treat = COLOUR;
     else treat = `<div class="treat">${esc(d.treat)}</div>${d.kind === "song" || d.kind === "letter" ? `<button class="btn ghost sm" data-say="${esc(d.treat.split("\n\n(")[0])}" data-v="A">${SPK} Listen</button>` : ""}${d.kind === "frame" ? `<a class="btn ghost sm" href="#fridge">See your fridge</a>` : ""}`;
   }
-  $("#view").innerHTML = `<div class="stack"><div class="adv"><div class="kick" style="color:var(--gold)">Chapter 0 · Christmas ×4</div><h1 style="color:#fff">Advent calendar</h1><p class="sub" style="color:#D5E3DC;margin-top:4px">One small achievement behind every door, from 12 to 24 December. Each one hides a little treat.</p><div class="doors">${doors}</div></div>
+  $("#view").innerHTML = `<div class="stack"><div class="adv"><div class="kick" style="color:var(--blue-d)">Chapter 0 · Christmas ×4</div><h1>Advent calendar</h1><p class="sub" style="color:var(--mut);margin-top:4px">One small achievement behind every door, from 12 to 24 December. Each one hides a little treat.</p><div class="doors">${doors}</div></div>
     <div class="card stack s"><div class="row" style="justify-content:space-between"><span class="kick">Door ${n} · ${n} Dec</span><span class="${status[1]}">${status[0]}</span></div><h2>${esc(d.t)}</h2><p style="margin:0;font-size:15px;line-height:1.5"><b>How to open it:</b> ${esc(d.how)}</p>${extra}
     ${s === "ready" ? `<button class="btn" id="opn">Open door ${n}</button>` : ""}${treat}</div></div>`;
   $$(".door").forEach((b) => (b.onclick = () => { advSel = +b.dataset.n; viewAdvent(); }));
