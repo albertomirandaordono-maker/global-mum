@@ -30,11 +30,11 @@ GM.missions.push({
     "mostly": { pos: `adverb`, en: `Most of the time; mainly.`, zh: `大部分时候；主要地`, ex: `The kids are mostly asleep by eight.` }
   },
   qs: [
-    { q: `What did Nico do on the evening of 5 December?`, o: [`He cleaned his boots.`, `He wrote a letter to Santa.`, `He decorated the tree.`], a: 0 },
-    { q: `Who was Saint Nicholas?`, o: [`A German king`, `A bishop who helped poor children`, `A Kita teacher`], a: 1 },
-    { q: `Who is Knecht Ruprecht?`, o: [`Nikolaus’s helper with a stick`, `Santa’s reindeer`, `A shop owner`], a: 0 },
-    { q: `Why did Pablo go to the petrol station?`, o: [`To buy petrol`, `It was the only shop still open.`, `To meet a friend`], a: 1 },
-    { q: `How did Nico feel about the stick?`, o: [`He thought it was funny.`, `He didn’t find it funny.`, `He didn’t see it.`], a: 1 }
+    { q: `What did Nico do on the evening of 5 December?`, zh: `12 月 5 日晚上 Nico 做了什么？`, o: [`He cleaned his boots.`, `He wrote a letter to Santa.`, `He decorated the tree.`], a: 0 },
+    { q: `Who was Saint Nicholas?`, zh: `圣尼古拉是谁？`, o: [`A German king`, `A bishop who helped poor children`, `A Kita teacher`], a: 1 },
+    { q: `Who is Knecht Ruprecht?`, zh: `鲁普雷希特仆人是谁？`, o: [`Nikolaus’s helper with a stick`, `Santa’s reindeer`, `A shop owner`], a: 0 },
+    { q: `Why did Pablo go to the petrol station?`, zh: `Pablo 为什么去加油站？`, o: [`To buy petrol`, `It was the only shop still open.`, `To meet a friend`], a: 1 },
+    { q: `How did Nico feel about the stick?`, zh: `Nico 对那根棍子有什么感觉？`, o: [`He thought it was funny.`, `He didn’t find it funny.`, `He didn’t see it.`], a: 1 }
   ],
   gram: {
     title: `Past simple: regular and irregular verbs`, short: `Finished actions in the past: verb + -ed, or the irregular form (went, saw, bought). Negatives/questions: did / didn’t + base verb.`,

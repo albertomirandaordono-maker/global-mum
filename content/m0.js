@@ -30,11 +30,11 @@ GM.missions.push({
     "keep a diary": { pos: `phrase`, en: `To write about your day regularly in a book or notebook.`, zh: `记日记`, ex: `I kept a diary when I was a student.` }
   },
   qs: [
-    { q: `Why did the family move to Germany?`, o: [`Pablo got a job at a bank.`, `Mei wanted to study German.`, `They wanted to live near family.`], a: 0 },
-    { q: `Which language does Mei speak with her mother?`, o: [`Mandarin`, `Shanghainese`, `English`], a: 1 },
-    { q: `What is Bao learning this month?`, o: [`To talk`, `To walk`, `To swim`], a: 1 },
-    { q: `What surprises Mei about Sundays?`, o: [`Shops are closed and people must be quiet.`, `Everybody goes to church.`, `The trains are free.`], a: 0 },
-    { q: `Why is Mei keeping a diary in English?`, o: [`Her teacher asked her to.`, `To practise her English, especially grammar.`, `To send it to her mother.`], a: 1 }
+    { q: `Why did the family move to Germany?`, zh: `一家人为什么搬到德国？`, o: [`Pablo got a job at a bank.`, `Mei wanted to study German.`, `They wanted to live near family.`], a: 0 },
+    { q: `Which language does Mei speak with her mother?`, zh: `Mei 和妈妈说哪种语言？`, o: [`Mandarin`, `Shanghainese`, `English`], a: 1 },
+    { q: `What is Bao learning this month?`, zh: `Bao 这个月在学什么？`, o: [`To talk`, `To walk`, `To swim`], a: 1 },
+    { q: `What surprises Mei about Sundays?`, zh: `关于周日，什么让 Mei 感到意外？`, o: [`Shops are closed and people must be quiet.`, `Everybody goes to church.`, `The trains are free.`], a: 0 },
+    { q: `Why is Mei keeping a diary in English?`, zh: `Mei 为什么用英语写日记？`, o: [`Her teacher asked her to.`, `To practise her English, especially grammar.`, `To send it to her mother.`], a: 1 }
   ],
   gram: {
     title: `Present simple vs present continuous`, short: `Present simple = habits and facts. Present continuous (am/is/are + -ing) = now, or a temporary situation.`,

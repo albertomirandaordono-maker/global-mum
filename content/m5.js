@@ -30,11 +30,11 @@ GM.missions.push({
     "cardboard box": { pos: `noun`, en: `A box made of thick, stiff paper.`, zh: `纸箱`, ex: `The best toy? A cardboard box.` }
   },
   qs: [
-    { q: `Who brings presents on Christmas Eve in this part of Germany?`, o: [`The Christkind`, `The Three Kings`, `Papá Noel`], a: 0 },
-    { q: `Why does Mei feel overwhelmed?`, o: [`Too many presents for a small flat`, `She has to cook for twenty people`, `The kids are ill`], a: 0 },
-    { q: `According to the study, toddlers with fewer toys…`, o: [`get bored quickly`, `play longer and more creatively`, `cry more`], a: 1 },
-    { q: `What is the family’s plan?`, o: [`No presents at all`, `One thing per gift-bringer, and experiences from the grandmothers`, `Only Chinese presents`], a: 1 },
-    { q: `What is Bao doing at the end?`, o: [`Opening a present`, `Sitting in an empty box`, `Sleeping`], a: 1 }
+    { q: `Who brings presents on Christmas Eve in this part of Germany?`, zh: `在德国这一带，平安夜谁送礼物？`, o: [`The Christkind`, `The Three Kings`, `Papá Noel`], a: 0 },
+    { q: `Why does Mei feel overwhelmed?`, zh: `Mei 为什么感到不知所措？`, o: [`Too many presents for a small flat`, `She has to cook for twenty people`, `The kids are ill`], a: 0 },
+    { q: `According to the study, toddlers with fewer toys…`, zh: `根据研究，玩具更少的幼儿……`, o: [`get bored quickly`, `play longer and more creatively`, `cry more`], a: 1 },
+    { q: `What is the family’s plan?`, zh: `这家人的计划是什么？`, o: [`No presents at all`, `One thing per gift-bringer, and experiences from the grandmothers`, `Only Chinese presents`], a: 1 },
+    { q: `What is Bao doing at the end?`, zh: `最后 Bao 在做什么？`, o: [`Opening a present`, `Sitting in an empty box`, `Sleeping`], a: 1 }
   ],
   gram: {
     title: `Comparatives, superlatives, too and enough`, short: `Short adjectives: -er / the -est. Long adjectives: more / the most. too + adjective = more than OK. adjective + enough = as much as needed.`,

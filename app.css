@@ -162,3 +162,6 @@ label.f{font-size:13px;font-weight:600;color:var(--mut)}
 .sp-cap{position:absolute;left:0;right:0;top:96.4%;text-align:center;font-family:Inter,sans-serif;font-weight:600;font-size:calc(var(--W)*.03)}
 @keyframes spfill{to{width:100%}}
 @keyframes spplane{to{left:100%}}
+body:not(.zhon) .tr{display:none!important}
+.zl{display:block;font-size:13px;color:var(--zh);line-height:1.45;margin-top:2px;font-weight:400;letter-spacing:0;text-transform:none}
+.hero .zl,.trap .zl{color:#C9CEDA}

@@ -30,11 +30,11 @@ GM.missions.push({
     "invent": { pos: `verb`, en: `To make or think of something for the first time.`, zh: `发明`, ex: `Who invented the Advent calendar?` }
   },
   qs: [
-    { q: `What is the Römerberg?`, o: [`Frankfurt’s old town square`, `A German cake`, `A Christmas song`], a: 0 },
-    { q: `What is Kinderpunsch?`, o: [`Mulled wine for adults`, `A hot fruit punch without alcohol`, `A type of gingerbread`], a: 1 },
-    { q: `What is Pfand?`, o: [`A Christmas decoration`, `Money you get back when you return the mug`, `A kind of almond`], a: 1 },
-    { q: `Why didn’t Mei like the Glühwein?`, o: [`It was too sweet.`, `It was too cold.`, `It had too much alcohol.`], a: 0 },
-    { q: `Why do Bethmännchen have three almonds?`, o: [`For the Three Kings`, `Because one of the four Bethmann sons died`, `Because almonds were expensive`], a: 1 }
+    { q: `What is the Römerberg?`, zh: `罗马广场（Römerberg）是什么？`, o: [`Frankfurt’s old town square`, `A German cake`, `A Christmas song`], a: 0 },
+    { q: `What is Kinderpunsch?`, zh: `Kinderpunsch 是什么？`, o: [`Mulled wine for adults`, `A hot fruit punch without alcohol`, `A type of gingerbread`], a: 1 },
+    { q: `What is Pfand?`, zh: `Pfand 是什么？`, o: [`A Christmas decoration`, `Money you get back when you return the mug`, `A kind of almond`], a: 1 },
+    { q: `Why didn’t Mei like the Glühwein?`, zh: `Mei 为什么不喜欢热红酒？`, o: [`It was too sweet.`, `It was too cold.`, `It had too much alcohol.`], a: 0 },
+    { q: `Why do Bethmännchen have three almonds?`, zh: `Bethmännchen 为什么有三颗杏仁？`, o: [`For the Three Kings`, `Because one of the four Bethmann sons died`, `Because almonds were expensive`], a: 1 }
   ],
   gram: {
     title: `much, many, some, any, a few, a little`, short: `Can you count it? many / a few / how many. Can’t count it? much / a little / how much. some = positive sentences and offers; any = negatives and questions.`,

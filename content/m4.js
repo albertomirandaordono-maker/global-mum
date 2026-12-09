@@ -31,11 +31,11 @@ GM.missions.push({
     "burst out laughing": { pos: `phrase`, en: `To suddenly start laughing loudly.`, zh: `突然大笑起来`, ex: `When Train saw Pablo’s Christmas hat, he burst out laughing.` }
   },
   qs: [
-    { q: `How was Christmas in Shanghai when Mei was a child?`, o: [`It was a big holiday.`, `It wasn’t a holiday; schools were open.`, `Only children celebrated it.`], a: 1 },
-    { q: `For many young people in China, Christmas is more like…`, o: [`Valentine’s Day`, `Spring Festival`, `Halloween`], a: 0 },
-    { q: `Why do people give apples on Christmas Eve?`, o: [`Apples are a symbol of winter.`, `苹果 sounds like 平安 in 平安夜.`, `Santa likes apples.`], a: 1 },
-    { q: `What did Frau Becker ask Mei to do?`, o: [`Bake a cake`, `Bring apples and tell the story in English`, `Teach the children Chinese`], a: 1 },
-    { q: `What happened when Mei threw an apple at Pablo?`, o: [`It hit him.`, `She missed.`, `Bao caught it.`], a: 1 }
+    { q: `How was Christmas in Shanghai when Mei was a child?`, zh: `Mei 小时候，上海的圣诞节是什么样的？`, o: [`It was a big holiday.`, `It wasn’t a holiday; schools were open.`, `Only children celebrated it.`], a: 1 },
+    { q: `For many young people in China, Christmas is more like…`, zh: `对很多中国年轻人来说，圣诞节更像……`, o: [`Valentine’s Day`, `Spring Festival`, `Halloween`], a: 0 },
+    { q: `Why do people give apples on Christmas Eve?`, zh: `人们为什么在平安夜送苹果？`, o: [`Apples are a symbol of winter.`, `苹果 sounds like 平安 in 平安夜.`, `Santa likes apples.`], a: 1 },
+    { q: `What did Frau Becker ask Mei to do?`, zh: `Becker 老师请 Mei 做什么？`, o: [`Bake a cake`, `Bring apples and tell the story in English`, `Teach the children Chinese`], a: 1 },
+    { q: `What happened when Mei threw an apple at Pablo?`, zh: `Mei 朝 Pablo 扔苹果时发生了什么？`, o: [`It hit him.`, `She missed.`, `Bao caught it.`], a: 1 }
   ],
   gram: {
     title: `Articles: a, an, the, or nothing`, short: `a/an = one of many, first time we mention it. the = a specific one, we both know which. No article = things in general (plural or uncountable).`,

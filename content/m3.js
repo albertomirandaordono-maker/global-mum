@@ -30,11 +30,11 @@ GM.missions.push({
     "conspiracy": { pos: `noun`, en: `A secret plan by a group of people (often used as a joke).`, zh: `阴谋`, ex: `Every time I lose at cards — it’s a conspiracy!` }
   },
   qs: [
-    { q: `When does Christmas in Spain traditionally start?`, o: [`On 6 December`, `On 22 December, with the lottery`, `On 1 January`], a: 1 },
-    { q: `Who sings the winning lottery numbers?`, o: [`Famous singers`, `Children from a school in Madrid`, `Abuela Carmen`], a: 1 },
-    { q: `What happens on 28 December?`, o: [`People play jokes on each other.`, `The Kings arrive.`, `Families eat roscón.`], a: 0 },
-    { q: `What do children leave out for the camels?`, o: [`Milk`, `Water`, `Carrots`], a: 1 },
-    { q: `Why does Mei say it’s a “conspiracy”?`, o: [`She always finds the bean and has to pay.`, `She never gets presents.`, `The lottery is fake.`], a: 0 }
+    { q: `When does Christmas in Spain traditionally start?`, zh: `西班牙的圣诞节传统上从什么时候开始？`, o: [`On 6 December`, `On 22 December, with the lottery`, `On 1 January`], a: 1 },
+    { q: `Who sings the winning lottery numbers?`, zh: `谁唱出中奖号码？`, o: [`Famous singers`, `Children from a school in Madrid`, `Abuela Carmen`], a: 1 },
+    { q: `What happens on 28 December?`, zh: `12 月 28 日会发生什么？`, o: [`People play jokes on each other.`, `The Kings arrive.`, `Families eat roscón.`], a: 0 },
+    { q: `What do children leave out for the camels?`, zh: `孩子们给骆驼准备什么？`, o: [`Milk`, `Water`, `Carrots`], a: 1 },
+    { q: `Why does Mei say it’s a “conspiracy”?`, zh: `Mei 为什么说这是个“阴谋”？`, o: [`She always finds the bean and has to pay.`, `She never gets presents.`, `The lottery is fake.`], a: 0 }
   ],
   gram: {
     title: `Present perfect vs past simple`, short: `Present perfect (have/has + past participle) = life experience, unfinished time, results now. Past simple = a finished time (yesterday, in 2015, when I was a child).`,

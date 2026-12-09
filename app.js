@@ -105,6 +105,11 @@ function confetti() {
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = (s) => String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/[.?!,]/g, "").replace(/\s+/g, " ").trim();
 const zhOn = () => S.zh;
+const Z = (zh) => `<span class="zh tr zl">${esc(zh)}</span>`;
+const TZ = { m0: [`认识 Mei`, `在法兰克福的新生活`], m1: [`门边的靴子`, `德国的圣尼古拉节`], m2: [`热红酒和姜饼`, `法兰克福的圣诞市场`], m3: [`三王与彩票`, `西班牙式圣诞`], m4: [`平安夜的苹果`, `中国式圣诞`], m5: [`礼物泛滥`, `四个送礼人，一间小公寓`],
+  b1: [`真正的圣诞老人`, `从今天土耳其的一位主教，到荷兰的 Sinterklaas 和可口可乐的圣诞老人。`], b2: [`圣诞视频通话`, `上海的外婆和瓦伦西亚的 Carmen 奶奶在同一个通话里——说英语。`], exam: [`章节考试`, `30 道题 · 达到 80% 赢得冰箱贴`] };
+const STEPS_ZH = ["日记", "阅读", "理解问题", "语法", "练习", "单词", "地道表达", "轮到你了"];
+const ROUND_ZH = { Listen: "听", Read: "读", Understand: "理解", "Grammar mix": "语法综合", Words: "单词", "The call": "通话" };
 
 // ---------- header & tabs ----------
 let ROUTE = "today";
@@ -113,7 +118,7 @@ function head(opts) {
   const left = o.back ? `<a class="back" href="${o.back}" aria-label="Back">${BACK}</a><div style="flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.title || "")}</div>`
     : `<a class="brand" href="#today"><img src="icon-180.png" alt="">GLOBAL MUM</a>`;
   $("#head").innerHTML = `${left}<button class="zhbtn zh ${S.zh ? "on" : ""}" id="zhb" aria-label="Show Chinese translations">中</button>${o.back ? "" : `<a class="iconbtn" href="#settings" aria-label="Settings">${GEAR}</a>`}`;
-  $("#zhb").onclick = () => { S.zh = !S.zh; saveS(); head(); document.body.classList.toggle("zhon", S.zh); if (head.onzh) head.onzh(); };
+  $("#zhb").onclick = () => { S.zh = !S.zh; saveS(); document.body.classList.toggle("zhon", S.zh); $("#zhb").classList.toggle("on", S.zh); toast(S.zh ? "中文翻译：开 · Chinese on" : "中文翻译：关 · Chinese off"); };
 }
 function tabs() {
   const T = [["today", "Today"], ["journey", "Journey"], ["practice", "Practice"], ["fridge", "Fridge"]];
@@ -136,20 +141,20 @@ function viewToday() {
   const strip = Array.from({ length: 7 }, (_, i) => start + i).map((n) => `<div class="d7 ${G.doors[n] ? "op" : doorState(n) === "ready" ? "rd" : ""}">${n}</div>`).join("");
   const readyDoors = Object.keys(GM.advent).filter((n) => doorState(+n) === "ready").length;
   const lastDone = [...M].reverse().find((m) => isDone(m.id));
-  const diary = lastDone ? `<div class="diaryt"><div class="kick m">Mei’s diary · ${esc(lastDone.diary.date)}</div><p>“${esc(lastDone.diary.en.split(". ").slice(-3).join(". "))}”</p></div>`
-    : `<div class="diaryt"><div class="kick m">Meet Mei</div><p>Mei is from Shanghai. Three weeks ago she moved to Frankfurt with her Spanish husband and their two kids. This December she starts a diary in English… and you can read it.</p></div>`;
+  const diary = lastDone ? `<div class="diaryt"><div class="kick m">Mei’s diary · ${esc(lastDone.diary.date)}</div><p>“${esc(lastDone.diary.en.split(". ").slice(-3).join(". "))}”</p>${Z(lastDone.diary.zh)}</div>`
+    : `<div class="diaryt"><div class="kick m">Meet Mei</div><p>Mei is from Shanghai. Three weeks ago she moved to Frankfurt with her Spanish husband and their two kids. This December she starts a diary in English… and you can read it.</p>${Z("Mei 来自上海。三周前，她和西班牙丈夫、两个孩子搬到了法兰克福。这个十二月，她开始用英语写日记……你可以读到它。")}</div>`;
   let main;
   if (!nx) main = `<div class="card stack s"><div class="kick">Chapter 0 complete</div><h2>You did it! 🎄</h2><p class="sub">The next chapter, “Three Languages, One Home”, is on its way. Meanwhile: flashcards, the Grammar Gym and the Advent calendar.</p><a class="btn" href="#practice">Practise</a></div>`;
   else {
     const m = nx.kind === "m" ? findM(nx.id) : null; const i = PATH.indexOf(nx);
     const label = nx.kind === "m" ? `Mission ${i} of 5` : nx.kind === "b" ? `Weekend boss` : `Final exam`;
-    main = `<div class="card stack s"><div class="kick">${i === 0 ? "Start here · Prologue" : "Next · " + label} · ${esc(nx.day)}</div><h2 style="font-size:23px">${esc(nx.title)}</h2><p class="sub">${esc(nx.sub)}</p>
+    main = `<div class="card stack s"><div class="kick">${i === 0 ? "Start here · Prologue" : "Next · " + label} · ${esc(nx.day)}</div><div><h2 style="font-size:23px">${esc(nx.title)}</h2>${Z(TZ[nx.id][0])}</div><p class="sub">${esc(nx.sub)}</p>${Z(TZ[nx.id][1])}
       ${m ? `<div class="row wrapr"><span class="chip c">Grammar: ${esc(m.gram.title)}</span><span class="chip">${Object.keys(m.vocab).length} new words</span><span class="chip">≈ 25 min</span></div>` : ""}
       <a class="btn" href="${hrefOf(nx)}">${G.prog[nx.id] ? "Continue" : nx.kind === "b" ? "Fight the boss" : nx.kind === "x" ? "Take the exam" : "Start mission"}</a></div>`;
   }
   const due = dueCards().length;
   $("#view").innerHTML = `<div class="stack">
-    <h1>${hi}, Chloe</h1>
+    <div><h1>${hi}, Chloe</h1>${Z(h < 12 ? "早上好，Chloe" : h < 18 ? "下午好，Chloe" : "晚上好，Chloe")}</div>
     <div class="grid3"><div class="stat"><b>${FLAME}${streakNow()}</b><span>day streak${G.freezes ? " · " + G.freezes + " 😴" : ""}</span></div><div class="stat"><b>${G.xp}</b><span>XP</span></div><div class="stat"><b style="font-size:17px;line-height:24px">${esc(r.name)}</b><span>rank ${r.i + 1} of 8</span></div></div>
     ${dec ? `<a class="advent" href="#advent"><div class="row" style="justify-content:space-between"><b class="disp" style="font-size:16px">Advent calendar</b><span style="font-size:12px;opacity:.9">${readyDoors ? readyDoors + " door" + (readyDoors > 1 ? "s" : "") + " ready to open!" : "Tap to see the doors"}</span></div><div class="doors7">${strip}</div></a>` : ""}
     ${main}
@@ -188,12 +193,12 @@ function runQuiz(el, list, { record = false, gym = false, onDone, showCount = tr
     const e = list[i]; let answered = false, sel = [];
     const top = showCount ? `<div class="row" style="justify-content:space-between"><span class="kick m">${esc(labelOf(e))}</span><span class="sub">${i + 1} / ${list.length}</span></div>` : "";
     let body = "";
-    if (e.t === "gap") body = `<div class="q">${esc(e.q).replace("___", `<span class="gap" id="gp">&nbsp;</span>`)}</div><div class="${e.o.every((o) => o.length < 16) ? "opts2" : "stack s"}">${e.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
-    if (e.t === "pick") body = `<div class="q" style="font-size:17px">Which sentence is correct?</div><div class="stack s">${e.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
-    if (e.t === "mc") body = `<div class="q" style="font-size:18px">${esc(e.q)}</div><div class="stack s">${e.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
-    if (e.t === "type") body = `<div class="q">${esc(e.q).replace("___", `<span class="gap">&nbsp;?&nbsp;</span>`)}</div><input class="txt" id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the missing words"><button class="btn dark" id="chk">Check</button>`;
-    if (e.t === "spot") body = `<div class="q" style="font-size:17px">Tap the wrong word.</div><div class="row wrapr">${e.s.split(" ").map((w, j) => `<button class="tok" data-j="${j}">${esc(w)}</button>`).join("")}</div>`;
-    if (e.t === "order") { e._sh = e._sh || shuffleUntilDifferent(e.a.split(" ")); body = `<div class="q" style="font-size:17px">Put the words in order.</div><div class="ans" id="ans"></div><div class="row wrapr" id="pool">${e._sh.map((w, j) => `<button class="tok" data-j="${j}">${esc(w)}</button>`).join("")}</div><button class="btn dark" id="chk" disabled>Check</button>`; }
+    if (e.t === "gap") body = `${Z("选择正确的词填空。")}<div class="q">${esc(e.q).replace("___", `<span class="gap" id="gp">&nbsp;</span>`)}</div><div class="${e.o.every((o) => o.length < 16) ? "opts2" : "stack s"}">${e.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
+    if (e.t === "pick") body = `<div class="q" style="font-size:17px">Which sentence is correct?</div>${Z("哪个句子是正确的？")}<div class="stack s">${e.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
+    if (e.t === "mc") body = `<div class="q" style="font-size:18px">${esc(e.q)}</div>${e.zhq ? Z(e.zhq) : ""}<div class="stack s">${e.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
+    if (e.t === "type") body = `${Z("写出括号里动词的正确形式，或缺少的单词。")}<div class="q">${esc(e.q).replace("___", `<span class="gap">&nbsp;?&nbsp;</span>`)}</div><input class="txt" id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the missing words"><button class="btn dark" id="chk">Check</button>`;
+    if (e.t === "spot") body = `<div class="q" style="font-size:17px">Tap the wrong word.</div>${Z("点出错误的单词。")}<div class="row wrapr">${e.s.split(" ").map((w, j) => `<button class="tok" data-j="${j}">${esc(w)}</button>`).join("")}</div>`;
+    if (e.t === "order") { e._sh = e._sh || shuffleUntilDifferent(e.a.split(" ")); body = `<div class="q" style="font-size:17px">Put the words in order.</div>${Z("把单词排成正确的顺序。")}<div class="ans" id="ans"></div><div class="row wrapr" id="pool">${e._sh.map((w, j) => `<button class="tok" data-j="${j}">${esc(w)}</button>`).join("")}</div><button class="btn dark" id="chk" disabled>Check</button>`; }
     el.innerHTML = `<div class="card stack">${top}${body}<div id="fb"></div><button class="btn" id="nx" hidden>${i + 1 < list.length ? "Next" : "Finish"}</button></div>`;
     const finish = (ok, extra = "") => {
       if (answered) return; answered = true; if (ok) right++;
@@ -235,7 +240,7 @@ const shuffleUntilDifferent = (a) => { let s = shuffle(a), n = 0; while (s.join(
 const labelOf = (e) => ({ gap: "Fill the gap", pick: "Choose the correct sentence", type: "Write the missing word", spot: "Spot the mistake", order: "Word order", mc: e.kind || "Question" }[e.t]);
 const exOf = (m) => m.gram.ex.map((e, j) => ({ ...e, id: m.id + "." + j }));
 const exById = (id) => { const [mid, j] = id.split("."); const m = findM(mid); return m && m.gram.ex[+j] ? { ...m.gram.ex[+j], id } : null; };
-const qMC = (q, kind = "Comprehension") => ({ t: "mc", q: q.q, o: q.o, a: q.a, kind });
+const qMC = (q, kind = "Comprehension") => ({ t: "mc", q: q.q, zhq: q.zh, o: q.o, a: q.a, kind });
 function vocabMC(n, pool) {
   const all = pool || M.flatMap((m) => Object.keys(m.vocab).map((k) => ({ k, ...m.vocab[k] })));
   return shuffle(all).slice(0, n).map((v) => { const wrong = shuffle(all.filter((x) => x.k !== v.k)).slice(0, 3).map((x) => x.k); const o = shuffle([v.k, ...wrong]); return { t: "mc", kind: "Words", q: `Which word or phrase means: “${v.en}”`, o, a: o.indexOf(v.k), why: `${v.k} = ${v.zh}` }; });
@@ -249,30 +254,30 @@ function viewMission(id) {
   let step = Math.min(G.prog[id] || 0, 7);
   const go = (s) => { step = s; G.prog[id] = s; saveG(); TTS.stop(); render(); window.scrollTo(0, 0); };
   const render = () => {
-    head({ back: "#chapter", title: (i === 0 ? "Prologue" : "Mission " + i) + " · " + m.title }); head.onzh = render;
+    head({ back: "#chapter", title: (i === 0 ? "Prologue" : "Mission " + i) + " · " + m.title });
     const bar = `<div class="row" style="gap:10px"><div class="bar" style="grid-template-columns:repeat(8,minmax(0,1fr))">${STEPS.map((_, k) => `<div class="${k < step ? "d" : k === step ? "c" : ""}"></div>`).join("")}</div></div>`;
-    const kick = `<div class="kick">Step ${step + 1} · ${STEPS[step]}</div>`;
+    const kick = `<div><div class="kick">Step ${step + 1} · ${STEPS[step]}</div>${Z(STEPS_ZH[step])}</div>`;
     const nav = (label = "Next", dis = false) => `<button class="btn" id="next" ${dis ? "disabled" : ""}>${label}</button>`;
     let body = "";
-    if (step === 0) body = `${kick}<h1>${esc(m.title)}</h1><p class="sub">${esc(m.sub)}</p>
-      <div class="card stack s" style="background:#FFFDF8;border:1.5px dashed #D8CFC0"><div class="row" style="justify-content:space-between"><span class="kick m">Mei’s diary · ${esc(m.diary.date)}</span>${speakBtn(m.diary.en)}</div><p style="margin:0;font-size:17px;line-height:1.65;font-style:italic">${esc(m.diary.en)}</p>${zhOn() ? `<p class="ztr zh">${esc(m.diary.zh)}</p>` : ""}</div>
-      <p class="sub">Tip: tap 中 at the top to see the Chinese translation.</p>${nav("Read the story")}`;
+    if (step === 0) body = `${kick}<div><h1>${esc(m.title)}</h1>${Z(TZ[id][0])}</div><p class="sub">${esc(m.sub)}</p>${Z(TZ[id][1])}
+      <div class="card stack s" style="background:#FFFDF8;border:1.5px dashed #D8CFC0"><div class="row" style="justify-content:space-between"><span class="kick m">Mei’s diary · ${esc(m.diary.date)}</span>${speakBtn(m.diary.en)}</div><p style="margin:0;font-size:17px;line-height:1.65;font-style:italic">${esc(m.diary.en)}</p><p class="ztr zh tr">${esc(m.diary.zh)}</p></div>
+      <p class="sub">Tip: tap 中 at the top to see the Chinese translation.</p>${Z("提示：点击顶部的“中”可以显示或隐藏中文翻译。")}${nav("Read the story")}`;
     if (step === 1) body = `${kick}<h1>${esc(m.text.title)}</h1>
       <div class="player"><button class="play" id="pl" aria-label="Play">${PLAY}</button><div style="flex:1;font-size:14px;color:var(--mut)" id="plt">Listen while you read</div></div>
-      <div class="stack" id="txt">${m.text.paras.map((p, k) => `<div><p class="para" id="pa${k}">${segHTML(p.en)}</p>${zhOn() ? `<p class="ztr zh">${esc(p.zh)}</p>` : ""}</div>`).join("")}</div>
+      <div class="stack" id="txt">${m.text.paras.map((p, k) => `<div><p class="para" id="pa${k}">${segHTML(p.en)}</p><p class="ztr zh tr">${esc(p.zh)}</p></div>`).join("")}</div>
       <div class="legend"><span><span style="background:var(--hl);padding:0 4px;border-radius:3px">word</span> new word</span><span><span style="background:var(--ph);padding:0 4px;border-radius:3px">phrase</span> useful phrase</span><span><span style="border-bottom:2px solid var(--coral)">grammar</span> today’s grammar</span></div>
-      <p class="sub">Tap any highlighted word to see what it means.</p>${nav("I’ve read it")}`;
-    if (step === 2) body = `${kick}<h1>Did you understand?</h1><div id="qz"></div>`;
+      <p class="sub">Tap any highlighted word to see what it means.</p>${Z("点击高亮的单词或短语，查看意思。")}${nav("I’ve read it")}`;
+    if (step === 2) body = `${kick}<div><h1>Did you understand?</h1>${Z("你读懂了吗？")}</div><div id="qz"></div>`;
     if (step === 3) { const g = m.gram; body = `${kick}<h1>${esc(g.title)}</h1><div class="card p12"><p style="margin:0;line-height:1.5">${esc(g.intro.en)}</p><p class="zh" style="margin:6px 0 0;color:var(--zh);font-size:14px;line-height:1.5">${esc(g.intro.zh)}</p></div>
       ${g.points.map((p) => `<div class="point"><h3>${esc(p.h)}</h3><p style="margin:6px 0 0;font-size:15px;line-height:1.5">${esc(p.en)}</p><p class="zh" style="margin:4px 0 0;font-size:14px;color:var(--zh);line-height:1.5">${esc(p.zh)}</p><ul>${p.ex.map((x) => `<li><span>${esc(x)}</span>${speakBtn(x.replace(/\(.*\)/, ""))}</li>`).join("")}</ul></div>`).join("")}
       <div class="trap"><div class="kick">⚠ Chinese trap</div><p>${esc(g.trap.en)}</p><p class="zh">${esc(g.trap.zh)}</p></div>${nav("Start practice · 15 exercises")}`; }
     if (step === 4) body = `${kick}<div id="qz"></div>`;
-    if (step === 5) body = `${kick}<h1>Your new words</h1><p class="sub">These go into your flashcards today. You’ll review them over the next days.</p>
+    if (step === 5) body = `${kick}<div><h1>Your new words</h1>${Z("你的新单词")}</div><p class="sub">These go into your flashcards today. You’ll review them over the next days.</p>${Z("这些单词今天会加入你的单词卡，接下来几天会复习。")}
       ${Object.entries(m.vocab).map(([k, v]) => `<div class="vcard"><div class="row" style="justify-content:space-between"><span class="w">${esc(k)}</span>${speakBtn(k + ". " + v.ex)}</div><span class="kick m">${esc(v.pos)}</span><span style="font-size:15px;line-height:1.45">${esc(v.en)}</span><span class="zh" style="color:var(--zh)">${esc(v.zh)}</span><span class="ex">“${esc(v.ex)}”</span></div>`).join("")}${nav()}`;
-    if (step === 6) body = `${kick}<h1>Say it like a local</h1><p class="sub">Three sentences you can use today.</p>
+    if (step === 6) body = `${kick}<div><h1>Say it like a local</h1>${Z("像本地人一样说")}</div><p class="sub">Three sentences you can use today.</p>${Z("今天就能用上的三句话。")}
       ${m.local.map((l) => `<div class="vcard"><div class="row" style="justify-content:space-between;align-items:flex-start"><span style="font-size:18px;font-weight:600;line-height:1.35">${esc(l.en)}</span>${speakBtn(l.en)}</div><span class="zh" style="color:var(--zh)">${esc(l.zh)}</span><span class="ex">${esc(l.when)}</span></div>`).join("")}
       <div class="card stack s" style="background:var(--ink);color:#fff"><div class="kick" style="color:var(--gold)">🇩🇪 Wort des Tages</div><div class="row" style="justify-content:space-between"><b class="disp" style="font-size:22px">${esc(m.wort.de)}</b>${speakBtn(m.wort.de, "de")}</div><span>${esc(m.wort.en)} · <span class="zh">${esc(m.wort.zh)}</span></span><span style="font-size:13px;color:#C9CEDA">${esc(m.wort.note)}</span></div>${nav()}`;
-    if (step === 7) body = `${kick}<h1>Your turn</h1><div class="card p12"><p style="margin:0;line-height:1.5">${esc(m.turn.en)}</p><p class="zh" style="margin:6px 0 0;color:var(--zh);font-size:14px">${esc(m.turn.zh)}</p></div>
+    if (step === 7) body = `${kick}<div><h1>Your turn</h1>${Z("轮到你了")}</div><div class="card p12"><p style="margin:0;line-height:1.5">${esc(m.turn.en)}</p><p class="zh" style="margin:6px 0 0;color:var(--zh);font-size:14px">${esc(m.turn.zh)}</p></div>
       <textarea id="tt" placeholder="Write here… (Train and Fire Truck are welcome!)">${esc(G.turns[id] || "")}</textarea>
       <button class="btn ghost" id="model">Show the model answer</button><div id="mod"></div>${nav(isDone(id) ? "Done" : "Finish mission")}`;
     $("#view").innerHTML = `<div class="stack">${bar}${body}</div>`;
@@ -313,15 +318,15 @@ function viewBoss(id) {
   let r = -1, got = 0, tot = 0;
   head({ back: "#chapter", title: "Boss · " + b.title });
   const intro = () => {
-    $("#view").innerHTML = `<div class="stack"><div class="hero stack s"><div class="kick" style="color:var(--gold)">${esc(b.day)} · Weekend boss</div><h1 style="font-size:28px">${esc(b.title)}</h1><p class="sub">${esc(b.sub)}</p><p class="sub">≈ 40 min · win with 80% or more</p></div>
+    $("#view").innerHTML = `<div class="stack"><div class="hero stack s"><div class="kick" style="color:var(--gold)">${esc(b.day)} · Weekend boss</div><h1 style="font-size:28px">${esc(b.title)}</h1>${Z(TZ[id][0])}<p class="sub">${esc(b.sub)}</p>${Z(TZ[id][1])}<p class="sub">≈ 40 min · win with 80% or more</p></div>
       <div class="kick m">${rounds.length} rounds</div>${rounds.map((x, k) => `<div class="steprow"><span class="num ${k === 0 ? "c" : ""}">${k + 1}</span><div><b style="font-size:15px">${esc(x[0])}</b><div class="sub" style="font-size:13px">${esc(x[1])}</div></div></div>`).join("")}
       ${G.scores[id] ? `<p class="sub center">Best score: ${G.scores[id]}%</p>` : ""}<button class="btn" id="go">Fight the boss</button></div>`;
     $("#go").onclick = () => next(0, 0);
   };
   const next = (a, n) => { got += a; tot += n; r++; window.scrollTo(0, 0); TTS.stop(); if (r >= rounds.length) return finish(); roundHead(); play(); };
-  const roundHead = () => { $("#view").innerHTML = `<div class="stack"><div class="row" style="justify-content:space-between"><span class="kick">Round ${r + 1} of ${rounds.length} · ${esc(rounds[r][0])}</span><span class="sub">${tot ? Math.round((got / tot) * 100) + "% so far" : ""}</span></div><div id="rd" class="stack"></div></div>`; head.onzh = null; };
+  const roundHead = () => { $("#view").innerHTML = `<div class="stack"><div class="row" style="justify-content:space-between"><span class="kick">Round ${r + 1} of ${rounds.length} · ${esc(rounds[r][0])} <span class="zh tr" style="display:inline">${ROUND_ZH[rounds[r][0]]}</span></span><span class="sub">${tot ? Math.round((got / tot) * 100) + "% so far" : ""}</span></div><div id="rd" class="stack"></div></div>`; head.onzh = null; };
   const textBlock = (t, hidden) => `<div class="player"><button class="play" id="pl">${PLAY}</button><div style="flex:1;font-size:14px;color:var(--mut)">${esc(t.title)}</div></div>
-    ${hidden ? `<button class="btn ghost" id="show">Show the text</button>` : ""}<div class="stack" id="tx" ${hidden ? "hidden" : ""}>${t.paras.map((p, k) => `<div><p class="para" id="pa${k}">${esc(p.en)}</p>${zhOn() ? `<p class="ztr zh">${esc(p.zh)}</p>` : ""}</div>`).join("")}</div>`;
+    ${hidden ? `<button class="btn ghost" id="show">Show the text</button>` : ""}<div class="stack" id="tx" ${hidden ? "hidden" : ""}>${t.paras.map((p, k) => `<div><p class="para" id="pa${k}">${esc(p.en)}</p><p class="ztr zh tr">${esc(p.zh)}</p></div>`).join("")}</div>`;
   const wirePlay = (t) => { let on = false; $("#pl").onclick = () => { if (on) { TTS.stop(); on = false; $("#pl").innerHTML = PLAY; return; } on = true; $("#pl").innerHTML = STOP; TTS.play(t.paras.map((p) => ({ text: clean(p.en) })), (k) => { $$(".para").forEach((p) => p.classList.remove("now")); const el = $("#pa" + k); if (el) el.classList.add("now"); }, () => { on = false; $("#pl").innerHTML = PLAY; }); }; const s = $("#show"); if (s) s.onclick = () => { $("#tx").hidden = false; s.remove(); }; };
   const quiz = (list) => runQuiz($("#rd"), list, { onDone: (a, n) => next(a, n) });
   const play = () => {
@@ -341,10 +346,10 @@ function viewBoss(id) {
     const rd = $("#rd"); let k = 0, a = 0, n = 0;
     const NAMES = { Mei: "Mei (you)", Lin: "Grandma Lin 外婆", Carmen: "Abuela Carmen", Pablo: "Pablo" };
     rd.innerHTML = `<div class="card p12"><p style="margin:0;line-height:1.5">${esc(b.intro.en)}</p><p class="zh" style="margin:6px 0 0;color:var(--zh);font-size:14px">${esc(b.intro.zh)}</p></div><div id="chat" class="stack s"></div><div id="turn"></div>`;
-    const bubble = (who, text) => `<div style="display:flex;flex-direction:column;align-items:${who === "Mei" ? "flex-end" : "flex-start"}"><span class="sub" style="font-size:11px">${esc(NAMES[who])}</span><div style="max-width:85%;background:${who === "Mei" ? "var(--pine)" : "#fff"};color:${who === "Mei" ? "#fff" : "var(--ink)"};border-radius:16px;padding:10px 12px;font-size:15px;line-height:1.45">${esc(text)}</div></div>`;
+    const bubble = (who, text, zh) => `<div style="display:flex;flex-direction:column;align-items:${who === "Mei" ? "flex-end" : "flex-start"}"><span class="sub" style="font-size:11px">${esc(NAMES[who])}</span><div style="max-width:85%;background:${who === "Mei" ? "var(--pine)" : "#fff"};color:${who === "Mei" ? "#fff" : "var(--ink)"};border-radius:16px;padding:10px 12px;font-size:15px;line-height:1.45">${esc(text)}${zh ? `<div class="zh tr" style="font-size:13px;opacity:.8;margin-top:4px">${esc(zh)}</div>` : ""}</div></div>`;
     const step = () => {
       const L = b.call[k]; if (!L) { $("#turn").innerHTML = `<div class="fb ok">Call finished · ${a}/${n} best answers</div><button class="btn" id="nr" style="margin-top:10px">Next round</button>`; $("#nr").onclick = () => next(a, n); return; }
-      if (L.who !== "Mei") { $("#chat").insertAdjacentHTML("beforeend", bubble(L.who, L.en)); TTS.play([{ text: clean(L.en), v: "B" }], null, () => {}); k++; $("#turn").innerHTML = `<button class="btn dark" id="cont">Continue</button>`; $("#cont").onclick = step; $("#turn").scrollIntoView({ block: "end", behavior: "smooth" }); return; }
+      if (L.who !== "Mei") { $("#chat").insertAdjacentHTML("beforeend", bubble(L.who, L.en, L.zh)); TTS.play([{ text: clean(L.en), v: "B" }], null, () => {}); k++; $("#turn").innerHTML = `<button class="btn dark" id="cont">Continue</button>`; $("#cont").onclick = step; $("#turn").scrollIntoView({ block: "end", behavior: "smooth" }); return; }
       $("#turn").innerHTML = `<div class="kick">Your turn — choose the best answer</div><div class="stack s" style="margin-top:8px">${L.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div><div id="cfb"></div>`;
       $("#turn").scrollIntoView({ block: "end", behavior: "smooth" });
       $$("#turn .opt").forEach((btn) => (btn.onclick = () => {
@@ -393,7 +398,7 @@ function viewChapter() {
   head({ back: "#journey", title: "Chapter 0 · Christmas ×4" });
   const done = PATH.filter((s) => isDone(s.id)).length;
   $("#view").innerHTML = `<div class="stack"><div><div class="kick">Chapter 0 · ${done}/${PATH.length} done</div><h1>${esc(GM.chapter.title)}</h1><p class="sub">${esc(GM.chapter.sub)}. One mission a day, bosses at the weekend.</p></div>
-    <div class="stack s">${PATH.map((s, k) => { const op = isOpen(k), d = isDone(s.id); return `<a class="steprow ${op ? "" : "lock"}" href="${op ? hrefOf(s) : "#chapter"}"><span class="num ${d ? "d" : op ? "c" : ""}">${d ? "✓" : s.kind === "b" ? "★" : s.kind === "x" ? "✎" : k}</span><div style="flex:1"><b style="font-size:15px">${esc(s.title)}</b><div class="sub" style="font-size:13px">${esc(s.day)}${s.kind === "m" ? " · " + esc(findM(s.id).gram.title) : ""}${G.scores[s.id] ? " · " + G.scores[s.id] + "%" : ""}</div></div>${op ? "" : "🔒"}</a>`; }).join("")}</div></div>`;
+    <div class="stack s">${PATH.map((s, k) => { const op = isOpen(k), d = isDone(s.id); return `<a class="steprow ${op ? "" : "lock"}" href="${op ? hrefOf(s) : "#chapter"}"><span class="num ${d ? "d" : op ? "c" : ""}">${d ? "✓" : s.kind === "b" ? "★" : s.kind === "x" ? "✎" : k}</span><div style="flex:1"><b style="font-size:15px">${esc(s.title)}</b>${Z(TZ[s.id][0])}<div class="sub" style="font-size:13px">${esc(s.day)}${s.kind === "m" ? " · " + esc(findM(s.id).gram.title) : ""}${G.scores[s.id] ? " · " + G.scores[s.id] + "%" : ""}</div></div>${op ? "" : "🔒"}</a>`; }).join("")}</div></div>`;
 }
 function viewJourney() {
   head({});
