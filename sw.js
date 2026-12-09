@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION after each update.
-const VERSION = "gm-v1";
-const FILES = ["./", "index.html", "app.css", "app.js", "manifest.json", "logo.jpg", "icon-180.png", "icon-192.png", "icon-512.png", "content/m0.js", "content/m1.js", "content/m2.js", "content/m3.js", "content/m4.js", "content/m5.js", "content/extra.js"];
+const VERSION = "gm-v2";
+const FILES = ["./", "index.html", "app.css", "app.js", "manifest.json", "logo.jpg", "splash.jpg", "icon-180.png", "icon-192.png", "icon-512.png", "content/m0.js", "content/m1.js", "content/m2.js", "content/m3.js", "content/m4.js", "content/m5.js", "content/extra.js"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k))))); self.clients.claim(); });
 // Network first (so updates arrive), cache when offline.
