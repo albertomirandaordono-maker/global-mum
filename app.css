@@ -172,7 +172,7 @@ header.top.flat{position:static;background:transparent;-webkit-backdrop-filter:n
 header.top.flat .wrap{height:50px}
 .stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .st{border-radius:18px;padding:12px 10px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:118px;position:relative;overflow:hidden}
-.st .ic{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.st .ic{width:46px;height:46px;border-radius:15px;background:rgba(255,255,255,.6);box-shadow:inset 0 -2px 0 rgba(52,48,63,.08);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
 .st b{font-family:"Bricolage Grotesque",Inter,sans-serif;font-weight:800;font-size:28px;line-height:1.05}
 .st b.rk{font-size:19px;line-height:1.25}
 .st span{font-size:12px;font-weight:600;opacity:.9}
@@ -186,3 +186,5 @@ header.top.flat .wrap{height:50px}
 .rb div{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--pine),var(--blue))}
 .ach.on{border:1.5px solid var(--coral);background:var(--coral-l)}
 .hl.g{border-bottom-color:var(--coral-d)}
+.st .ic svg{transform:rotate(-6deg);filter:drop-shadow(0 2px 0 rgba(52,48,63,.15))}
+.st.x .ic svg{transform:rotate(5deg)}

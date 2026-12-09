@@ -129,6 +129,13 @@ function tabs() {
 }
 
 const sv = (d, w = 24) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+
+// Cartoon icons for the stat tiles (thick outline, flat fills, little faces)
+const CART = {
+  flame: `<svg width="36" height="36" viewBox="0 0 48 48"><path d="M24 4c3 7 13 11 13 23a13 13 0 0 1-26 0c0-6 3-9 5-12 1 4 3 6 5 6-2-6 0-12 3-17z" fill="#FF8A5B" stroke="#34303F" stroke-width="2.6" stroke-linejoin="round"/><path d="M24 22c2 4 7 6 7 11a7 7 0 0 1-14 0c0-3 2-5 3-6 1 2 2 3 3 3-1-3 0-6 1-8z" fill="#FFD166" stroke="#34303F" stroke-width="2" stroke-linejoin="round"/><circle cx="21.5" cy="34" r="1.4" fill="#34303F"/><circle cx="26.5" cy="34" r="1.4" fill="#34303F"/><path d="M22 37.5q2 1.6 4 0" fill="none" stroke="#34303F" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="17" cy="27" rx="1.6" ry="3" fill="#fff" opacity=".7" transform="rotate(20 17 27)"/></svg>`,
+  star: `<svg width="36" height="36" viewBox="0 0 48 48"><path d="M24 4.5l5.6 11.6 12.7 1.8-9.2 8.9 2.2 12.6L24 33.4l-11.3 6 2.2-12.6-9.2-8.9 12.7-1.8z" fill="#FFD84D" stroke="#34303F" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="23" r="1.6" fill="#34303F"/><circle cx="28" cy="23" r="1.6" fill="#34303F"/><path d="M21 27.5q3 2.6 6 0" fill="none" stroke="#34303F" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="27" r="1.8" fill="#F59AB0" opacity=".8"/><circle cx="31" cy="27" r="1.8" fill="#F59AB0" opacity=".8"/><path d="M16 15l2.5-1" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>`,
+  medal: `<svg width="36" height="36" viewBox="0 0 48 48"><path d="M15 4h8l4 14h-8z" fill="#F2A7B8" stroke="#34303F" stroke-width="2.4" stroke-linejoin="round"/><path d="M33 4h-8l-4 14h8z" fill="#9ED8BF" stroke="#34303F" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="30" r="13" fill="#FFCF5C" stroke="#34303F" stroke-width="2.6"/><circle cx="24" cy="30" r="8.5" fill="#FFE49A" stroke="#34303F" stroke-width="1.8"/><path d="M24 25l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#F29E4C" stroke="#34303F" stroke-width="1.3" stroke-linejoin="round"/><path d="M15 26a10 10 0 0 1 4-5" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/></svg>`
+};
 const ICON = {
   today: sv('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
   journey: sv('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'),
@@ -176,9 +183,9 @@ function viewToday() {
   $("#view").innerHTML = `<div class="stack">
     <div><h1>${hi}, Chloe</h1>${Z(h < 12 ? "早上好，Chloe" : h < 18 ? "下午好，Chloe" : "晚上好，Chloe")}</div>
     <div class="stats3">
-      <div class="st f"><span class="ic">${ICON.flame}</span><b>${streakNow()}</b><span>day streak</span>${G.freezes ? `<small>😴 ${G.freezes} nap day${G.freezes > 1 ? "s" : ""}</small>` : `<small>${activeToday() ? "done today ✓" : "study today!"}</small>`}</div>
-      <div class="st x"><span class="ic">${ICON.star}</span><b>${G.xp}</b><span>XP</span><small>+${G.days[ymd()] || 0} today</small></div>
-      <div class="st r"><span class="ic">${ICON.badge}</span><b class="rk">${esc(r.name)}</b><span>rank ${r.i + 1} of 8</span><small>${r.next ? r.next[0] - G.xp + " XP to go" : "top rank"}</small></div>
+      <div class="st f"><span class="ic">${CART.flame}</span><b>${streakNow()}</b><span>day streak</span>${G.freezes ? `<small>😴 ${G.freezes} nap day${G.freezes > 1 ? "s" : ""}</small>` : `<small>${activeToday() ? "done today ✓" : "study today!"}</small>`}</div>
+      <div class="st x"><span class="ic">${CART.star}</span><b>${G.xp}</b><span>XP</span><small>+${G.days[ymd()] || 0} today</small></div>
+      <div class="st r"><span class="ic">${CART.medal}</span><b class="rk">${esc(r.name)}</b><span>rank ${r.i + 1} of 8</span><small>${r.next ? r.next[0] - G.xp + " XP to go" : "top rank"}</small></div>
     </div>
     ${r.next ? `<div class="rankbar"><div class="row" style="justify-content:space-between;font-size:12px;color:var(--mut)"><span>${esc(r.name)}</span><span>Next: <b style="color:var(--ink)">${esc(r.next[1])}</b></span></div><div class="rb"><div style="width:${Math.round(((G.xp - GM.ranks[r.i][0]) / (r.next[0] - GM.ranks[r.i][0])) * 100)}%"></div></div></div>` : ""}
     ${dec ? `<a class="advent" href="#advent"><div class="row" style="justify-content:space-between"><b class="disp" style="font-size:16px">Advent calendar</b><span style="font-size:12px;opacity:.9">${readyDoors ? readyDoors + " door" + (readyDoors > 1 ? "s" : "") + " ready to open!" : "Tap to see the doors"}</span></div><div class="doors7">${strip}</div></a>` : ""}
