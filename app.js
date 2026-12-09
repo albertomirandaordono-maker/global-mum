@@ -1,0 +1,540 @@
+"use strict";
+// Global Mum — English for Chloe. All progress lives on the phone (localStorage).
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const DAY = 86400000;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("gm." + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("gm." + k, JSON.stringify(v)); } catch {} }
+};
+const S = Object.assign({ zh: false, voiceA: "", voiceB: "", rate: 0.95 }, store.get("settings", {}));
+const saveS = () => store.set("settings", S);
+const G = Object.assign({ xp: 0, streak: 0, best: 0, last: "", freezes: 0, days: {}, done: {}, scores: {}, prog: {}, cards: {}, reviews: 0, gym: 0, mistakes: [], doors: {}, card22: "", turns: {}, ach: {} }, store.get("game", {}));
+const saveG = () => store.set("game", G);
+const M = GM.missions, B = GM.bosses;
+const findM = (id) => M.find((m) => m.id === id);
+
+// ---------- dates, streak, XP ----------
+const pad = (x) => String(x).padStart(2, "0");
+const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dayDiff = (a, b) => Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / DAY);
+const streakNow = () => { if (!G.last) return 0; const gap = dayDiff(G.last, ymd()) - 1; return gap <= G.freezes ? G.streak : 0; };
+function activity(xp = 0) {
+  const t = ymd();
+  if (G.last !== t) {
+    const gap = G.last ? dayDiff(G.last, t) - 1 : 0;
+    if (G.last && gap <= G.freezes) { G.freezes -= gap; G.streak += 1; } else G.streak = 1;
+    if (G.streak % 7 === 0 && G.freezes < 2) { G.freezes++; toast("Nap Time earned: one free day for your streak 😴"); }
+    G.last = t; G.best = Math.max(G.best, G.streak);
+  }
+  G.xp += xp; G.days[t] = (G.days[t] || 0) + xp;
+  const h = new Date().getHours();
+  if (h >= 21) earn("owl"); if (h < 7) earn("early"); if (h >= 13 && h < 15) earn("nap");
+  if (G.streak >= 7) earn("week"); if (G.streak >= 30) earn("unstop");
+  if (deck().length >= 50) earn("words"); if (G.gym >= 100) earn("gym");
+  saveG(); head();
+}
+function earn(id) {
+  if (G.ach[id]) return; G.ach[id] = ymd(); saveG();
+  const a = GM.achievements.find((x) => x.id === id); if (a) setTimeout(() => toast("Achievement unlocked: " + a.t), 900);
+}
+const rankOf = (xp) => { let i = 0; GM.ranks.forEach((r, j) => { if (xp >= r[0]) i = j; }); return { i, name: GM.ranks[i][1], next: GM.ranks[i + 1] }; };
+
+// ---------- path through Chapter 0 ----------
+const PATH = [...M.map((m) => ({ id: m.id, kind: "m", title: m.title, sub: m.sub, day: m.day })), ...B.map((b) => ({ id: b.id, kind: "b", title: b.title, sub: b.sub, day: b.day })), { id: "exam", kind: "x", title: `Chapter exam`, sub: `30 questions · pass with 80% to win the fridge magnet`, day: "Any time" }];
+const isDone = (id) => !!G.done[id];
+const isOpen = (i) => i === 0 || isDone(PATH[i - 1].id);
+const nextStep = () => PATH.find((s) => !isDone(s.id)) || null;
+const hrefOf = (s) => s.kind === "m" ? "#m/" + s.id : s.kind === "b" ? "#boss/" + s.id : "#exam";
+
+// ---------- speech ----------
+const TTS = {
+  voices: [], de: null, token: 0,
+  load() {
+    if (!("speechSynthesis" in window)) return;
+    const all = speechSynthesis.getVoices();
+    const score = (v) => (/premium/i.test(v.name + v.voiceURI) ? 30 : /enhanced/i.test(v.name + v.voiceURI) ? 20 : 0) + (/^en[-_]GB/i.test(v.lang) ? 5 : 0) + (/samantha|daniel|serena|kate|karen|moira|ava|evan|zoe/i.test(v.name) ? 3 : 0) - (/eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|bells|boing|bubbles|cellos|wobble|jester|organ|superstar|trinoids|whisper|zarvox|bahh|albert|fred|junior|ralph|kathy/i.test(v.name) ? 50 : 0);
+    this.voices = all.filter((v) => /^en[-_]/i.test(v.lang)).sort((a, b) => score(b) - score(a));
+    this.de = all.find((v) => /^de[-_]/i.test(v.lang) && /anna|helena|petra|markus|enhanced|premium/i.test(v.name)) || all.find((v) => /^de[-_]/i.test(v.lang)) || null;
+  },
+  pick(name, i) { return this.voices.find((v) => v.name === name) || this.voices[i] || this.voices[0] || null; },
+  stop() { this.token++; try { speechSynthesis.cancel(); } catch {} },
+  play(items, onItem, onEnd) {
+    if (!("speechSynthesis" in window)) { toast("This browser can’t read aloud."); return; }
+    if (!this.voices.length) this.load();
+    this.stop(); const tk = this.token; let i = 0;
+    const next = () => {
+      if (tk !== this.token) return;
+      if (i >= items.length) { onEnd && onEnd(); return; }
+      const it = items[i]; onItem && onItem(i);
+      const u = new SpeechSynthesisUtterance(it.text);
+      const v = it.v === "de" ? this.de : it.v === "B" ? this.pick(S.voiceB, 1) : this.pick(S.voiceA, 0);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = it.v === "de" ? "de-DE" : "en-GB";
+      u.rate = S.rate * (it.slow ? 0.85 : 1);
+      u.onend = () => { i++; setTimeout(next, 250); }; u.onerror = u.onend;
+      speechSynthesis.speak(u);
+    };
+    next();
+  }
+};
+if ("speechSynthesis" in window) { TTS.load(); speechSynthesis.onvoiceschanged = () => TTS.load(); }
+const clean = (s) => s.replace(/\[[wpg]:([^\]|]+)(\|[^\]]*)?\]/g, "$1").replace(/[㐀-鿿]+/g, "").replace(/\s+([,.?!])/g, "$1");
+const say = (text, v) => TTS.play([{ text: clean(text), v }]);
+const SPK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>`;
+const PLAY = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`;
+const STOP = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
+const BACK = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+const FLAME = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C64A2F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 1 1.5 2 2 3-5z"/></svg>`;
+const GEAR = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+const speakBtn = (text, v = "A") => `<button class="speak" data-say="${esc(text)}" data-v="${v}" aria-label="Listen">${SPK}</button>`;
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-say]"); if (b) { e.preventDefault(); say(b.dataset.say, b.dataset.v); } });
+
+// ---------- small UI helpers ----------
+let toastT;
+function toast(msg) {
+  let el = $("#toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; document.body.appendChild(el); }
+  el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 2800);
+}
+function confetti() {
+  const c = document.createElement("div"); c.className = "confetti";
+  const cols = ["#C64A2F", "#2C6553", "#E3B04B", "#DCE8F5", "#F3E3DD"];
+  for (let i = 0; i < 60; i++) { const p = document.createElement("i"); p.style.left = Math.random() * 100 + "%"; p.style.background = cols[i % 5]; p.style.animationDelay = Math.random() * 0.6 + "s"; p.style.transform = `rotate(${Math.random() * 360}deg)`; c.appendChild(p); }
+  document.body.appendChild(c); setTimeout(() => c.remove(), 3400);
+}
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = (s) => String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/[.?!,]/g, "").replace(/\s+/g, " ").trim();
+const zhOn = () => S.zh;
+
+// ---------- header & tabs ----------
+let ROUTE = "today";
+function head(opts) {
+  if (opts) head.o = opts; const o = head.o || {};
+  const left = o.back ? `<a class="back" href="${o.back}" aria-label="Back">${BACK}</a><div style="flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.title || "")}</div>`
+    : `<a class="brand" href="#today"><img src="icon-180.png" alt="">GLOBAL MUM</a>`;
+  $("#head").innerHTML = `${left}<button class="zhbtn zh ${S.zh ? "on" : ""}" id="zhb" aria-label="Show Chinese translations">中</button>${o.back ? "" : `<a class="iconbtn" href="#settings" aria-label="Settings">${GEAR}</a>`}`;
+  $("#zhb").onclick = () => { S.zh = !S.zh; saveS(); head(); document.body.classList.toggle("zhon", S.zh); if (head.onzh) head.onzh(); };
+}
+function tabs() {
+  const T = [["today", "Today"], ["journey", "Journey"], ["practice", "Practice"], ["fridge", "Fridge"]];
+  const on = { today: "today", journey: "journey", chapter: "journey", practice: "practice", cards: "practice", gym: "practice", fridge: "fridge", advent: "today" }[ROUTE] || "";
+  $("#tabs").innerHTML = T.map(([k, l]) => `<a href="#${k}" class="${on === k ? "on" : ""}"><i></i>${l}</a>`).join("");
+}
+
+// ---------- flashcards ----------
+const INTERVAL = [0, 1, 2, 4, 8, 16, 32];
+function deck() { const out = []; M.forEach((m) => { if (isDone(m.id)) for (const k in m.vocab) out.push({ k, m: m.id, ...m.vocab[k] }); }); return out; }
+const dueCards = () => { const now = Date.now(); return deck().filter((c) => !G.cards[c.k] || G.cards[c.k].d <= now); };
+
+// ---------- Today ----------
+function viewToday() {
+  head({}); const h = new Date().getHours();
+  const hi = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  const r = rankOf(G.xp), nx = nextStep();
+  const t = new Date(); const dec = t.getMonth() === 11 && t.getFullYear() === 2026 ? t.getDate() : (t > new Date(2026, 11, 31) ? 31 : 0);
+  const start = Math.min(18, Math.max(12, dec - 3));
+  const strip = Array.from({ length: 7 }, (_, i) => start + i).map((n) => `<div class="d7 ${G.doors[n] ? "op" : doorState(n) === "ready" ? "rd" : ""}">${n}</div>`).join("");
+  const readyDoors = Object.keys(GM.advent).filter((n) => doorState(+n) === "ready").length;
+  const lastDone = [...M].reverse().find((m) => isDone(m.id));
+  const diary = lastDone ? `<div class="diaryt"><div class="kick m">Mei’s diary · ${esc(lastDone.diary.date)}</div><p>“${esc(lastDone.diary.en.split(". ").slice(-3).join(". "))}”</p></div>`
+    : `<div class="diaryt"><div class="kick m">Meet Mei</div><p>Mei is from Shanghai. Three weeks ago she moved to Frankfurt with her Spanish husband and their two kids. This December she starts a diary in English… and you can read it.</p></div>`;
+  let main;
+  if (!nx) main = `<div class="card stack s"><div class="kick">Chapter 0 complete</div><h2>You did it! 🎄</h2><p class="sub">The next chapter, “Three Languages, One Home”, is on its way. Meanwhile: flashcards, the Grammar Gym and the Advent calendar.</p><a class="btn" href="#practice">Practise</a></div>`;
+  else {
+    const m = nx.kind === "m" ? findM(nx.id) : null; const i = PATH.indexOf(nx);
+    const label = nx.kind === "m" ? `Mission ${i} of 5` : nx.kind === "b" ? `Weekend boss` : `Final exam`;
+    main = `<div class="card stack s"><div class="kick">${i === 0 ? "Start here · Prologue" : "Next · " + label} · ${esc(nx.day)}</div><h2 style="font-size:23px">${esc(nx.title)}</h2><p class="sub">${esc(nx.sub)}</p>
+      ${m ? `<div class="row wrapr"><span class="chip c">Grammar: ${esc(m.gram.title)}</span><span class="chip">${Object.keys(m.vocab).length} new words</span><span class="chip">≈ 25 min</span></div>` : ""}
+      <a class="btn" href="${hrefOf(nx)}">${G.prog[nx.id] ? "Continue" : nx.kind === "b" ? "Fight the boss" : nx.kind === "x" ? "Take the exam" : "Start mission"}</a></div>`;
+  }
+  const due = dueCards().length;
+  $("#view").innerHTML = `<div class="stack">
+    <h1>${hi}, Chloe</h1>
+    <div class="grid3"><div class="stat"><b>${FLAME}${streakNow()}</b><span>day streak${G.freezes ? " · " + G.freezes + " 😴" : ""}</span></div><div class="stat"><b>${G.xp}</b><span>XP</span></div><div class="stat"><b style="font-size:17px;line-height:24px">${esc(r.name)}</b><span>rank ${r.i + 1} of 8</span></div></div>
+    ${dec ? `<a class="advent" href="#advent"><div class="row" style="justify-content:space-between"><b class="disp" style="font-size:16px">Advent calendar</b><span style="font-size:12px;opacity:.9">${readyDoors ? readyDoors + " door" + (readyDoors > 1 ? "s" : "") + " ready to open!" : "Tap to see the doors"}</span></div><div class="doors7">${strip}</div></a>` : ""}
+    ${main}
+    ${diary}
+    <div class="row"><a class="tile" href="#cards"><b>${due} card${due === 1 ? "" : "s"}</b><span>to review</span></a><a class="tile" href="#mistakes"><b>${G.mistakes.length} mistake${G.mistakes.length === 1 ? "" : "s"}</b><span>back in Grammar Gym</span></a></div>
+  </div>`;
+}
+
+// ---------- text with highlights ----------
+function segHTML(s) {
+  let out = "", last = 0;
+  for (const x of s.matchAll(/\[([wpg]):([^\]]+)\]/g)) {
+    out += esc(s.slice(last, x.index)); const [shown, key] = x[2].split("|");
+    out += `<button class="hl ${x[1]}" data-k="${esc((key || shown).toLowerCase())}" data-t="${x[1]}">${esc(shown)}</button>`;
+    last = x.index + x[0].length;
+  }
+  return out + esc(s.slice(last));
+}
+function openSheet(html) { $("#sheetin").innerHTML = `<div class="grab"></div>${html}<button class="btn ghost" id="shclose">Close</button>`; $("#sheet").classList.add("open"); $("#shclose").onclick = closeSheet; }
+function closeSheet() { $("#sheet").classList.remove("open"); }
+function wireHL(root, m) {
+  root.onclick = (e) => {
+    const b = e.target.closest(".hl"); if (!b) return;
+    if (b.dataset.t === "g") { openSheet(`<div class="kick">Today’s grammar</div><h2>${esc(m.gram.title)}</h2><p style="margin:0;line-height:1.5">${esc(m.gram.short)}</p><p class="sub">You’ll practise it in step 4.</p>`); return; }
+    const v = m.vocab[b.dataset.k]; if (!v) return;
+    openSheet(`<div class="row" style="justify-content:space-between"><h2>${esc(b.dataset.k)}</h2>${speakBtn(b.dataset.k)}</div><div class="kick m">${esc(v.pos)}${b.dataset.t === "p" ? " · phrase" : ""}</div><div style="font-size:15px;line-height:1.5">${esc(v.en)}</div><div class="zh" style="color:var(--zh);font-size:15px">${esc(v.zh)}</div><div class="ex" style="font-style:italic;color:var(--mut);font-size:14px">“${esc(v.ex)}”</div><span class="chip g">✓ Goes into your flashcards</span>`);
+  };
+}
+
+// ---------- exercise engine ----------
+// list items: grammar exercises {t:gap|pick|type|spot|order}, or {t:"mc", q, o, a} (questions / vocab)
+function runQuiz(el, list, { record = false, gym = false, onDone, showCount = true } = {}) {
+  let i = 0, right = 0;
+  const show = () => {
+    if (i >= list.length) { onDone(right, list.length); return; }
+    const e = list[i]; let answered = false, sel = [];
+    const top = showCount ? `<div class="row" style="justify-content:space-between"><span class="kick m">${esc(labelOf(e))}</span><span class="sub">${i + 1} / ${list.length}</span></div>` : "";
+    let body = "";
+    if (e.t === "gap") body = `<div class="q">${esc(e.q).replace("___", `<span class="gap" id="gp">&nbsp;</span>`)}</div><div class="${e.o.every((o) => o.length < 16) ? "opts2" : "stack s"}">${e.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
+    if (e.t === "pick") body = `<div class="q" style="font-size:17px">Which sentence is correct?</div><div class="stack s">${e.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
+    if (e.t === "mc") body = `<div class="q" style="font-size:18px">${esc(e.q)}</div><div class="stack s">${e.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
+    if (e.t === "type") body = `<div class="q">${esc(e.q).replace("___", `<span class="gap">&nbsp;?&nbsp;</span>`)}</div><input class="txt" id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the missing words"><button class="btn dark" id="chk">Check</button>`;
+    if (e.t === "spot") body = `<div class="q" style="font-size:17px">Tap the wrong word.</div><div class="row wrapr">${e.s.split(" ").map((w, j) => `<button class="tok" data-j="${j}">${esc(w)}</button>`).join("")}</div>`;
+    if (e.t === "order") { e._sh = e._sh || shuffleUntilDifferent(e.a.split(" ")); body = `<div class="q" style="font-size:17px">Put the words in order.</div><div class="ans" id="ans"></div><div class="row wrapr" id="pool">${e._sh.map((w, j) => `<button class="tok" data-j="${j}">${esc(w)}</button>`).join("")}</div><button class="btn dark" id="chk" disabled>Check</button>`; }
+    el.innerHTML = `<div class="card stack">${top}${body}<div id="fb"></div><button class="btn" id="nx" hidden>${i + 1 < list.length ? "Next" : "Finish"}</button></div>`;
+    const finish = (ok, extra = "") => {
+      if (answered) return; answered = true; if (ok) right++;
+      const id = e.id;
+      if (record && id) { if (!ok && !G.mistakes.includes(id)) G.mistakes.push(id); if (ok && gym) G.mistakes = G.mistakes.filter((x) => x !== id); }
+      if (gym) { G.gym++; if (G.gym >= 100) earn("gym"); }
+      if (gym || record) saveG();
+      const why = e.why ? `<span>${esc(e.why)}</span>${e.zh ? `<span class="zh">${esc(e.zh)}</span>` : ""}` : "";
+      $("#fb", el).innerHTML = `<div class="fb ${ok ? "ok" : "no"}"><b>${ok ? "Correct!" : "Not quite."}</b> ${extra}${why ? "<br>" + why : ""}</div>`;
+      $("#nx", el).hidden = false; $("#nx", el).onclick = () => { i++; show(); window.scrollTo(0, 0); };
+    };
+    if (["gap", "pick", "mc"].includes(e.t)) $$(".opt", el).forEach((b) => (b.onclick = () => {
+      if (answered) return; const j = +b.dataset.j; const ok = j === e.a;
+      $$(".opt", el).forEach((x) => { x.disabled = true; if (+x.dataset.j === e.a) x.classList.add("ok"); });
+      if (!ok) b.classList.add("no");
+      if (e.t === "gap") { $("#gp", el).textContent = e.o[e.a]; $("#gp", el).style.color = ok ? "var(--pine)" : "var(--coral)"; }
+      finish(ok);
+    }));
+    if (e.t === "type") {
+      const go = () => { const v = $("#ti", el).value; if (!v.trim()) return; const ok = e.a.some((a) => norm(a) === norm(v)); $("#ti", el).disabled = true; $("#chk", el).hidden = true; finish(ok, ok ? "" : `Answer: <b>${esc(e.a[0])}</b>.`); };
+      $("#chk", el).onclick = go; $("#ti", el).onkeydown = (k) => { if (k.key === "Enter") go(); };
+    }
+    if (e.t === "spot") $$(".tok", el).forEach((b) => (b.onclick = () => {
+      if (answered) return; const ok = +b.dataset.j === e.w;
+      $$(".tok", el).forEach((x) => { if (+x.dataset.j === e.w) x.classList.add("ok"); });
+      if (!ok) b.classList.add("no"); finish(ok, `<br>✓ ${esc(e.fix)}`);
+    }));
+    if (e.t === "order") {
+      const pool = $$("#pool .tok", el);
+      const paint = () => { $("#ans", el).innerHTML = sel.map((j, k) => `<button class="tok" data-k="${k}">${esc(e._sh[j])}</button>`).join(""); pool.forEach((b) => b.classList.toggle("used", sel.includes(+b.dataset.j))); $("#chk", el).disabled = sel.length !== e._sh.length;
+        $$("#ans .tok", el).forEach((b) => (b.onclick = () => { if (answered) return; sel.splice(+b.dataset.k, 1); paint(); })); };
+      pool.forEach((b) => (b.onclick = () => { if (answered || sel.includes(+b.dataset.j)) return; sel.push(+b.dataset.j); paint(); }));
+      $("#chk", el).onclick = () => { const v = sel.map((j) => e._sh[j]).join(" "); const ok = norm(v) === norm(e.a); $("#chk", el).hidden = true; finish(ok, ok ? "" : `<br>✓ ${esc(e.a)}`); };
+    }
+  };
+  show();
+}
+const shuffleUntilDifferent = (a) => { let s = shuffle(a), n = 0; while (s.join(" ") === a.join(" ") && n++ < 10) s = shuffle(a); return s; };
+const labelOf = (e) => ({ gap: "Fill the gap", pick: "Choose the correct sentence", type: "Write the missing word", spot: "Spot the mistake", order: "Word order", mc: e.kind || "Question" }[e.t]);
+const exOf = (m) => m.gram.ex.map((e, j) => ({ ...e, id: m.id + "." + j }));
+const exById = (id) => { const [mid, j] = id.split("."); const m = findM(mid); return m && m.gram.ex[+j] ? { ...m.gram.ex[+j], id } : null; };
+const qMC = (q, kind = "Comprehension") => ({ t: "mc", q: q.q, o: q.o, a: q.a, kind });
+function vocabMC(n, pool) {
+  const all = pool || M.flatMap((m) => Object.keys(m.vocab).map((k) => ({ k, ...m.vocab[k] })));
+  return shuffle(all).slice(0, n).map((v) => { const wrong = shuffle(all.filter((x) => x.k !== v.k)).slice(0, 3).map((x) => x.k); const o = shuffle([v.k, ...wrong]); return { t: "mc", kind: "Words", q: `Which word or phrase means: “${v.en}”`, o, a: o.indexOf(v.k), why: `${v.k} = ${v.zh}` }; });
+}
+
+// ---------- missions ----------
+const STEPS = ["Diary", "Read", "Questions", "Grammar", "Practice", "Words", "Phrases", "Your turn"];
+function viewMission(id) {
+  const m = findM(id), i = PATH.findIndex((s) => s.id === id);
+  if (!m || !isOpen(i)) { location.hash = "#chapter"; return; }
+  let step = Math.min(G.prog[id] || 0, 7);
+  const go = (s) => { step = s; G.prog[id] = s; saveG(); TTS.stop(); render(); window.scrollTo(0, 0); };
+  const render = () => {
+    head({ back: "#chapter", title: (i === 0 ? "Prologue" : "Mission " + i) + " · " + m.title }); head.onzh = render;
+    const bar = `<div class="row" style="gap:10px"><div class="bar" style="grid-template-columns:repeat(8,minmax(0,1fr))">${STEPS.map((_, k) => `<div class="${k < step ? "d" : k === step ? "c" : ""}"></div>`).join("")}</div></div>`;
+    const kick = `<div class="kick">Step ${step + 1} · ${STEPS[step]}</div>`;
+    const nav = (label = "Next", dis = false) => `<button class="btn" id="next" ${dis ? "disabled" : ""}>${label}</button>`;
+    let body = "";
+    if (step === 0) body = `${kick}<h1>${esc(m.title)}</h1><p class="sub">${esc(m.sub)}</p>
+      <div class="card stack s" style="background:#FFFDF8;border:1.5px dashed #D8CFC0"><div class="row" style="justify-content:space-between"><span class="kick m">Mei’s diary · ${esc(m.diary.date)}</span>${speakBtn(m.diary.en)}</div><p style="margin:0;font-size:17px;line-height:1.65;font-style:italic">${esc(m.diary.en)}</p>${zhOn() ? `<p class="ztr zh">${esc(m.diary.zh)}</p>` : ""}</div>
+      <p class="sub">Tip: tap 中 at the top to see the Chinese translation.</p>${nav("Read the story")}`;
+    if (step === 1) body = `${kick}<h1>${esc(m.text.title)}</h1>
+      <div class="player"><button class="play" id="pl" aria-label="Play">${PLAY}</button><div style="flex:1;font-size:14px;color:var(--mut)" id="plt">Listen while you read</div></div>
+      <div class="stack" id="txt">${m.text.paras.map((p, k) => `<div><p class="para" id="pa${k}">${segHTML(p.en)}</p>${zhOn() ? `<p class="ztr zh">${esc(p.zh)}</p>` : ""}</div>`).join("")}</div>
+      <div class="legend"><span><span style="background:var(--hl);padding:0 4px;border-radius:3px">word</span> new word</span><span><span style="background:var(--ph);padding:0 4px;border-radius:3px">phrase</span> useful phrase</span><span><span style="border-bottom:2px solid var(--coral)">grammar</span> today’s grammar</span></div>
+      <p class="sub">Tap any highlighted word to see what it means.</p>${nav("I’ve read it")}`;
+    if (step === 2) body = `${kick}<h1>Did you understand?</h1><div id="qz"></div>`;
+    if (step === 3) { const g = m.gram; body = `${kick}<h1>${esc(g.title)}</h1><div class="card p12"><p style="margin:0;line-height:1.5">${esc(g.intro.en)}</p><p class="zh" style="margin:6px 0 0;color:var(--zh);font-size:14px;line-height:1.5">${esc(g.intro.zh)}</p></div>
+      ${g.points.map((p) => `<div class="point"><h3>${esc(p.h)}</h3><p style="margin:6px 0 0;font-size:15px;line-height:1.5">${esc(p.en)}</p><p class="zh" style="margin:4px 0 0;font-size:14px;color:var(--zh);line-height:1.5">${esc(p.zh)}</p><ul>${p.ex.map((x) => `<li><span>${esc(x)}</span>${speakBtn(x.replace(/\(.*\)/, ""))}</li>`).join("")}</ul></div>`).join("")}
+      <div class="trap"><div class="kick">⚠ Chinese trap</div><p>${esc(g.trap.en)}</p><p class="zh">${esc(g.trap.zh)}</p></div>${nav("Start practice · 15 exercises")}`; }
+    if (step === 4) body = `${kick}<div id="qz"></div>`;
+    if (step === 5) body = `${kick}<h1>Your new words</h1><p class="sub">These go into your flashcards today. You’ll review them over the next days.</p>
+      ${Object.entries(m.vocab).map(([k, v]) => `<div class="vcard"><div class="row" style="justify-content:space-between"><span class="w">${esc(k)}</span>${speakBtn(k + ". " + v.ex)}</div><span class="kick m">${esc(v.pos)}</span><span style="font-size:15px;line-height:1.45">${esc(v.en)}</span><span class="zh" style="color:var(--zh)">${esc(v.zh)}</span><span class="ex">“${esc(v.ex)}”</span></div>`).join("")}${nav()}`;
+    if (step === 6) body = `${kick}<h1>Say it like a local</h1><p class="sub">Three sentences you can use today.</p>
+      ${m.local.map((l) => `<div class="vcard"><div class="row" style="justify-content:space-between;align-items:flex-start"><span style="font-size:18px;font-weight:600;line-height:1.35">${esc(l.en)}</span>${speakBtn(l.en)}</div><span class="zh" style="color:var(--zh)">${esc(l.zh)}</span><span class="ex">${esc(l.when)}</span></div>`).join("")}
+      <div class="card stack s" style="background:var(--ink);color:#fff"><div class="kick" style="color:var(--gold)">🇩🇪 Wort des Tages</div><div class="row" style="justify-content:space-between"><b class="disp" style="font-size:22px">${esc(m.wort.de)}</b>${speakBtn(m.wort.de, "de")}</div><span>${esc(m.wort.en)} · <span class="zh">${esc(m.wort.zh)}</span></span><span style="font-size:13px;color:#C9CEDA">${esc(m.wort.note)}</span></div>${nav()}`;
+    if (step === 7) body = `${kick}<h1>Your turn</h1><div class="card p12"><p style="margin:0;line-height:1.5">${esc(m.turn.en)}</p><p class="zh" style="margin:6px 0 0;color:var(--zh);font-size:14px">${esc(m.turn.zh)}</p></div>
+      <textarea id="tt" placeholder="Write here… (Train and Fire Truck are welcome!)">${esc(G.turns[id] || "")}</textarea>
+      <button class="btn ghost" id="model">Show the model answer</button><div id="mod"></div>${nav(isDone(id) ? "Done" : "Finish mission")}`;
+    $("#view").innerHTML = `<div class="stack">${bar}${body}</div>`;
+    const nx = $("#next"); if (nx) nx.onclick = () => (step < 7 ? go(step + 1) : complete());
+    if (step === 1) {
+      wireHL($("#txt"), m); let playing = false;
+      $("#pl").onclick = () => { if (playing) { TTS.stop(); playing = false; $("#pl").innerHTML = PLAY; $$(".para").forEach((p) => p.classList.remove("now")); return; }
+        playing = true; $("#pl").innerHTML = STOP;
+        TTS.play(m.text.paras.map((p) => ({ text: clean(p.en) })), (k) => { $$(".para").forEach((p) => p.classList.remove("now")); const el = $("#pa" + k); if (el) { el.classList.add("now"); el.scrollIntoView({ behavior: "smooth", block: "center" }); } },
+          () => { playing = false; $("#pl").innerHTML = PLAY; $$(".para").forEach((p) => p.classList.remove("now")); }); };
+    }
+    if (step === 2) runQuiz($("#qz"), m.qs.map((q) => qMC(q)), { onDone: (r, n) => { $("#qz").innerHTML = `<div class="card stack center"><div class="score">${r}/${n}</div><p class="sub">${r === n ? "Perfect reading!" : "Good — you can read the text again any time."}</p><button class="btn" id="nq">Next: grammar</button></div>`; $("#nq").onclick = () => go(3); } });
+    if (step === 4) runQuiz($("#qz"), exOf(m), { record: true, onDone: (r, n) => { G.scores[id] = Math.max(G.scores[id] || 0, Math.round((r / n) * 100)); saveG(); $("#qz").innerHTML = `<div class="card stack center"><div class="kick">Practice finished</div><div class="score">${r}/${n}</div><p class="sub">${r >= 13 ? "Excellent! This grammar is yours." : r >= 9 ? "Good work. Your mistakes are waiting in the Grammar Gym." : "This one is tricky. Read the explanation again and try the Grammar Gym later."}</p><button class="btn" id="nq">Next: new words</button></div>`; $("#nq").onclick = () => go(5); } });
+    if (step === 7) {
+      $("#tt").oninput = (e) => { G.turns[id] = e.target.value; saveG(); };
+      $("#model").onclick = () => { $("#mod").innerHTML = `<div class="card stack s"><div class="kick">Model answer</div><p style="margin:0;line-height:1.55">${esc(m.turn.model)}</p>${speakBtn(m.turn.model)}<div class="kick m" style="margin-top:6px">Check your text</div>${m.turn.check.map((c) => `<label class="row" style="font-size:14px;align-items:flex-start"><input type="checkbox" style="width:20px;height:20px;flex-shrink:0"> ${esc(c)}</label>`).join("")}</div>`; };
+    }
+  };
+  const complete = () => {
+    if (!isDone(id)) {
+      G.done[id] = ymd(); delete G.prog[id];
+      activity(100 + Math.round((G.scores[id] || 0) / 2)); confetti();
+      toast(`Mission complete! +${100 + Math.round((G.scores[id] || 0) / 2)} XP · ${Object.keys(m.vocab).length} new flashcards`);
+    } else { delete G.prog[id]; saveG(); }
+    location.hash = "#today";
+  };
+  render();
+}
+
+// ---------- bosses ----------
+function viewBoss(id) {
+  const b = B.find((x) => x.id === id), i = PATH.findIndex((s) => s.id === id);
+  if (!b || !isOpen(i)) { location.hash = "#chapter"; return; }
+  const gramPool = shuffle(M.flatMap(exOf));
+  const rounds = id === "b1"
+    ? [["Listen", "A story about Saint Nicholas. Listen first — the text is hidden."], ["Read", "A longer article: how Santa got his red coat."], ["Understand", "10 questions about the story and the article."], ["Grammar mix", "10 exercises from all six grammar points."], ["Words", "12 words of the week."]]
+    : [["The call", "Listen and choose Mei’s answers."], ["Understand", "6 questions about the call."], ["Grammar mix", "8 exercises from the chapter."], ["Words", "10 words of the week."]];
+  let r = -1, got = 0, tot = 0;
+  head({ back: "#chapter", title: "Boss · " + b.title });
+  const intro = () => {
+    $("#view").innerHTML = `<div class="stack"><div class="hero stack s"><div class="kick" style="color:var(--gold)">${esc(b.day)} · Weekend boss</div><h1 style="font-size:28px">${esc(b.title)}</h1><p class="sub">${esc(b.sub)}</p><p class="sub">≈ 40 min · win with 80% or more</p></div>
+      <div class="kick m">${rounds.length} rounds</div>${rounds.map((x, k) => `<div class="steprow"><span class="num ${k === 0 ? "c" : ""}">${k + 1}</span><div><b style="font-size:15px">${esc(x[0])}</b><div class="sub" style="font-size:13px">${esc(x[1])}</div></div></div>`).join("")}
+      ${G.scores[id] ? `<p class="sub center">Best score: ${G.scores[id]}%</p>` : ""}<button class="btn" id="go">Fight the boss</button></div>`;
+    $("#go").onclick = () => next(0, 0);
+  };
+  const next = (a, n) => { got += a; tot += n; r++; window.scrollTo(0, 0); TTS.stop(); if (r >= rounds.length) return finish(); roundHead(); play(); };
+  const roundHead = () => { $("#view").innerHTML = `<div class="stack"><div class="row" style="justify-content:space-between"><span class="kick">Round ${r + 1} of ${rounds.length} · ${esc(rounds[r][0])}</span><span class="sub">${tot ? Math.round((got / tot) * 100) + "% so far" : ""}</span></div><div id="rd" class="stack"></div></div>`; head.onzh = null; };
+  const textBlock = (t, hidden) => `<div class="player"><button class="play" id="pl">${PLAY}</button><div style="flex:1;font-size:14px;color:var(--mut)">${esc(t.title)}</div></div>
+    ${hidden ? `<button class="btn ghost" id="show">Show the text</button>` : ""}<div class="stack" id="tx" ${hidden ? "hidden" : ""}>${t.paras.map((p, k) => `<div><p class="para" id="pa${k}">${esc(p.en)}</p>${zhOn() ? `<p class="ztr zh">${esc(p.zh)}</p>` : ""}</div>`).join("")}</div>`;
+  const wirePlay = (t) => { let on = false; $("#pl").onclick = () => { if (on) { TTS.stop(); on = false; $("#pl").innerHTML = PLAY; return; } on = true; $("#pl").innerHTML = STOP; TTS.play(t.paras.map((p) => ({ text: clean(p.en) })), (k) => { $$(".para").forEach((p) => p.classList.remove("now")); const el = $("#pa" + k); if (el) el.classList.add("now"); }, () => { on = false; $("#pl").innerHTML = PLAY; }); }; const s = $("#show"); if (s) s.onclick = () => { $("#tx").hidden = false; s.remove(); }; };
+  const quiz = (list) => runQuiz($("#rd"), list, { onDone: (a, n) => next(a, n) });
+  const play = () => {
+    const name = rounds[r][0], rd = $("#rd");
+    if (name === "Listen" || name === "Read") {
+      const t = name === "Listen" ? b.listen : b.read;
+      rd.innerHTML = `${textBlock(t, name === "Listen")}<button class="btn" id="nr">${name === "Listen" ? "Next: read" : "Next: questions"}</button>`;
+      wirePlay(t); head.onzh = () => { roundHead(); play(); };
+      $("#nr").onclick = () => next(0, 0);
+    }
+    if (name === "Understand") quiz(b.qs.map((q) => qMC(q)));
+    if (name === "Grammar mix") quiz(gramPool.slice(0, id === "b1" ? 10 : 8));
+    if (name === "Words") quiz(vocabMC(id === "b1" ? 12 : 10));
+    if (name === "The call") call();
+  };
+  const call = () => {
+    const rd = $("#rd"); let k = 0, a = 0, n = 0;
+    const NAMES = { Mei: "Mei (you)", Lin: "Grandma Lin 外婆", Carmen: "Abuela Carmen", Pablo: "Pablo" };
+    rd.innerHTML = `<div class="card p12"><p style="margin:0;line-height:1.5">${esc(b.intro.en)}</p><p class="zh" style="margin:6px 0 0;color:var(--zh);font-size:14px">${esc(b.intro.zh)}</p></div><div id="chat" class="stack s"></div><div id="turn"></div>`;
+    const bubble = (who, text) => `<div style="display:flex;flex-direction:column;align-items:${who === "Mei" ? "flex-end" : "flex-start"}"><span class="sub" style="font-size:11px">${esc(NAMES[who])}</span><div style="max-width:85%;background:${who === "Mei" ? "var(--pine)" : "#fff"};color:${who === "Mei" ? "#fff" : "var(--ink)"};border-radius:16px;padding:10px 12px;font-size:15px;line-height:1.45">${esc(text)}</div></div>`;
+    const step = () => {
+      const L = b.call[k]; if (!L) { $("#turn").innerHTML = `<div class="fb ok">Call finished · ${a}/${n} best answers</div><button class="btn" id="nr" style="margin-top:10px">Next round</button>`; $("#nr").onclick = () => next(a, n); return; }
+      if (L.who !== "Mei") { $("#chat").insertAdjacentHTML("beforeend", bubble(L.who, L.en)); TTS.play([{ text: clean(L.en), v: "B" }], null, () => {}); k++; $("#turn").innerHTML = `<button class="btn dark" id="cont">Continue</button>`; $("#cont").onclick = step; $("#turn").scrollIntoView({ block: "end", behavior: "smooth" }); return; }
+      $("#turn").innerHTML = `<div class="kick">Your turn — choose the best answer</div><div class="stack s" style="margin-top:8px">${L.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div><div id="cfb"></div>`;
+      $("#turn").scrollIntoView({ block: "end", behavior: "smooth" });
+      $$("#turn .opt").forEach((btn) => (btn.onclick = () => {
+        const j = +btn.dataset.j, ok = j === L.a; n++; if (ok) a++;
+        $$("#turn .opt").forEach((x) => { x.disabled = true; if (+x.dataset.j === L.a) x.classList.add("ok"); }); if (!ok) btn.classList.add("no");
+        $("#cfb").innerHTML = `<div class="fb ${ok ? "ok" : "no"}" style="margin-top:8px">${ok ? "Perfect." : "Better:"} ${esc(L.why)}</div><button class="btn" id="said" style="margin-top:8px">Say it</button>`;
+        $("#said").onclick = () => { $("#chat").insertAdjacentHTML("beforeend", bubble("Mei", L.o[L.a])); TTS.play([{ text: clean(L.o[L.a]), v: "A" }]); k++; step(); };
+      }));
+    };
+    step();
+  };
+  const finish = () => {
+    const pct = Math.round((got / tot) * 100), win = pct >= 80;
+    G.scores[id] = Math.max(G.scores[id] || 0, pct);
+    if (win && !isDone(id)) { G.done[id] = ymd(); earn("boss"); activity(300); confetti(); } else activity(win ? 40 : 20);
+    $("#view").innerHTML = `<div class="stack center"><div class="kick">${win ? "Boss defeated!" : "So close!"}</div><div class="score">${pct}%</div><p class="sub">${got} of ${tot} correct. ${win ? "+300 XP — and an Advent door is waiting for you." : "You need 80% to win. Have a look at the Grammar Gym and try again — the questions change every time."}</p>
+      <a class="btn" href="${win ? "#today" : "#boss/" + id}" id="again">${win ? "Back to Today" : "Try again"}</a></div>`;
+    if (!win) $("#again").onclick = (e) => { e.preventDefault(); viewBoss(id); };
+  };
+  intro();
+}
+
+// ---------- exam ----------
+function viewExam() {
+  const i = PATH.findIndex((s) => s.id === "exam");
+  if (!isOpen(i)) { location.hash = "#chapter"; return; }
+  head({ back: "#chapter", title: "Chapter 0 exam" });
+  const start = () => {
+    const list = [...shuffle(M.flatMap(exOf)).slice(0, 12), ...vocabMC(10), ...shuffle(M.flatMap((m) => m.qs.map((q) => qMC(q, "Comprehension · " + m.title)))).slice(0, 8)];
+    $("#view").innerHTML = `<div class="stack"><div class="kick">Chapter 0 exam</div><div id="qz"></div></div>`;
+    runQuiz($("#qz"), shuffle(list), { onDone: (r, n) => {
+      const pct = Math.round((r / n) * 100), win = pct >= 80;
+      G.scores.exam = Math.max(G.scores.exam || 0, pct);
+      if (win && !isDone("exam")) { G.done.exam = ymd(); earn("ch0"); activity(200); confetti(); } else activity(20);
+      if (pct === 100) earn("tiger");
+      $("#view").innerHTML = `<div class="stack center"><div class="kick">${win ? "Chapter 0 complete!" : "Not yet"}</div><div class="score">${pct}%</div><p class="sub">${win ? "You won the Christmas fridge magnet! 🎄" : "You need 80%. Every attempt has new questions."}</p><a class="btn" href="${win ? "#fridge" : "#exam"}" id="ag">${win ? "See your fridge" : "Try again"}</a></div>`;
+      if (!win) $("#ag").onclick = (e) => { e.preventDefault(); viewExam(); };
+    } });
+  };
+  $("#view").innerHTML = `<div class="stack"><div class="hero stack s"><div class="kick" style="color:var(--gold)">Final exam</div><h1>Christmas ×4</h1><p class="sub">30 questions: 12 grammar, 10 words and 8 about the texts. Pass with 80% to complete the chapter and win the fridge magnet. You can repeat it as often as you like.</p></div>${G.scores.exam ? `<p class="sub center">Best score: ${G.scores.exam}%</p>` : ""}<button class="btn" id="go">Start the exam</button></div>`;
+  $("#go").onclick = start;
+}
+
+// ---------- chapter & journey ----------
+function viewChapter() {
+  head({ back: "#journey", title: "Chapter 0 · Christmas ×4" });
+  const done = PATH.filter((s) => isDone(s.id)).length;
+  $("#view").innerHTML = `<div class="stack"><div><div class="kick">Chapter 0 · ${done}/${PATH.length} done</div><h1>${esc(GM.chapter.title)}</h1><p class="sub">${esc(GM.chapter.sub)}. One mission a day, bosses at the weekend.</p></div>
+    <div class="stack s">${PATH.map((s, k) => { const op = isOpen(k), d = isDone(s.id); return `<a class="steprow ${op ? "" : "lock"}" href="${op ? hrefOf(s) : "#chapter"}"><span class="num ${d ? "d" : op ? "c" : ""}">${d ? "✓" : s.kind === "b" ? "★" : s.kind === "x" ? "✎" : k}</span><div style="flex:1"><b style="font-size:15px">${esc(s.title)}</b><div class="sub" style="font-size:13px">${esc(s.day)}${s.kind === "m" ? " · " + esc(findM(s.id).gram.title) : ""}${G.scores[s.id] ? " · " + G.scores[s.id] + "%" : ""}</div></div>${op ? "" : "🔒"}</a>`; }).join("")}</div></div>`;
+}
+function viewJourney() {
+  head({});
+  const done = PATH.filter((s) => isDone(s.id)).length;
+  $("#view").innerHTML = `<div class="stack"><div><div class="kick">Your journey · 17 stages</div><h1>From Shanghai to Frankfurt</h1></div>
+    <div style="position:relative" class="stack s" ><div class="jline"></div>${GM.journey.map((j) => j.act ? `<div class="jact">${esc(j.act)}</div>` :
+      `<a class="jrow" href="${j.n === 0 ? "#chapter" : "#journey"}" ${j.n === 0 ? "" : `data-soon="1"`}><span class="dot ${j.n === 0 ? (isDone("exam") ? "d" : "c") : ""}">${j.n}</span><span style="flex:1;font-size:15px;${j.n === 0 ? "font-weight:600;color:var(--ink)" : ""}">${esc(j.t)}</span>${j.n === 0 ? `<span class="chip c">${done}/${PATH.length}</span>` : rankAt(j.n)}</a>`).join("")}</div></div>`;
+  $$("[data-soon]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); toast("Coming soon — finish Chapter 0 first!"); }));
+}
+const RANK_AT = { 2: "Visitor", 4: "Newcomer", 6: "Neighbour", 8: "Local", 10: "Insider", 12: "Ambassador", 16: "Global Mum" };
+const rankAt = (n) => (RANK_AT[n] ? `<span class="chip">${RANK_AT[n]}</span>` : "");
+
+// ---------- practice: flashcards & grammar gym ----------
+function viewPractice() {
+  head({}); const due = dueCards().length, d = deck().length;
+  const pts = M.filter((m) => isDone(m.id) || G.prog[m.id] >= 4);
+  $("#view").innerHTML = `<div class="stack"><h1>Practice</h1>
+    <a class="card stack s" href="#cards" style="text-decoration:none;color:var(--ink)"><div class="kick">Flashcards</div><h2>${due} to review</h2><p class="sub">${d} words and phrases in your deck. ${G.reviews} reviews so far.</p></a>
+    <a class="card stack s" href="#mistakes" style="text-decoration:none;color:var(--ink)"><div class="kick">Your mistakes</div><h2>${G.mistakes.length} to fix</h2><p class="sub">Exercises you got wrong come back here until you get them right.</p></a>
+    <div class="kick m">Grammar Gym · ${G.gym} exercises done</div>
+    ${pts.length ? `<a class="btn dark" href="#gym/mix">Mixed practice · 10 exercises</a>` : `<p class="sub">Grammar points appear here after the practice step of each mission.</p>`}
+    ${pts.map((m) => `<a class="steprow" href="#gym/${m.id}"><span class="num g" style="background:var(--pine-l);color:var(--pine-d)">${PATH.findIndex((s) => s.id === m.id) || "P"}</span><div style="flex:1"><b style="font-size:15px">${esc(m.gram.title)}</b><div class="sub" style="font-size:13px">10 random exercises${G.scores[m.id] ? " · first try " + G.scores[m.id] + "%" : ""}</div></div></a>`).join("")}</div>`;
+}
+function viewGym(which) {
+  head({ back: "#practice", title: "Grammar Gym" });
+  let list, title;
+  if (which === "mistakes") { list = G.mistakes.map(exById).filter(Boolean); title = "Your mistakes"; if (!list.length) { $("#view").innerHTML = `<div class="stack center"><h1>No mistakes to fix 🎉</h1><p class="sub">Wrong answers from missions and practice will appear here.</p><a class="btn" href="#practice">Back</a></div>`; return; } list = shuffle(list).slice(0, 15); }
+  else if (which === "mix") { list = shuffle(M.filter((m) => isDone(m.id) || G.prog[m.id] >= 4).flatMap(exOf)).slice(0, 10); title = "Mixed practice"; }
+  else { const m = findM(which); list = shuffle(exOf(m)).slice(0, 10); title = m.gram.title; }
+  list = list.map((e) => ({ ...e, _sh: undefined }));
+  $("#view").innerHTML = `<div class="stack"><div class="kick">${esc(title)}</div><div id="qz"></div></div>`;
+  runQuiz($("#qz"), list, { record: true, gym: true, onDone: (r, n) => { activity(r * 2); $("#view").innerHTML = `<div class="stack center"><div class="kick">Workout done</div><div class="score">${r}/${n}</div><p class="sub">+${r * 2} XP${G.mistakes.length ? ` · ${G.mistakes.length} mistake${G.mistakes.length > 1 ? "s" : ""} left to fix` : ""}</p><a class="btn" href="#practice">Back to practice</a></div>`; } });
+}
+function viewCards() {
+  head({ back: "#practice", title: "Flashcards" });
+  let q = shuffle(dueCards()).slice(0, 20), flipped = false, n = 0;
+  const render = () => {
+    if (!q.length) { $("#view").innerHTML = `<div class="stack center"><h1>${n ? "All done for now!" : deck().length ? "Nothing to review 🎉" : "No cards yet"}</h1><p class="sub">${deck().length ? "Come back tomorrow for the next round." : "Finish the Prologue and its words go into your deck."}</p><a class="btn" href="#today">Back to Today</a></div>`; return; }
+    const c = q[0];
+    $("#view").innerHTML = `<div class="stack"><div class="row" style="justify-content:space-between"><span class="kick">Flashcards</span><span class="sub">${q.length} left</span></div>
+      <button class="flash" id="fc"><span class="kick m">${esc(c.pos)}</span><span class="w">${esc(c.k)}</span>${flipped ? `<span style="font-size:16px;line-height:1.5">${esc(c.en)}</span><span class="zh" style="font-size:17px;color:var(--zh)">${esc(c.zh)}</span><span style="font-style:italic;color:var(--mut)">“${esc(c.ex)}”</span>` : `<span class="sub">Do you remember what it means? Tap to see.</span>`}</button>
+      <div class="row">${speakBtn(c.k + (flipped ? ". " + c.ex : ""))}<span class="sub">Listen</span></div>
+      ${flipped ? `<div class="grid2"><button class="btn ghost" id="again">Again</button><button class="btn pine" id="good">Got it</button></div>` : `<button class="btn dark" id="flip">Show meaning</button>`}</div>`;
+    const flip = () => { flipped = true; render(); };
+    $("#fc").onclick = flip; const f = $("#flip"); if (f) f.onclick = flip;
+    const grade = (ok) => {
+      const st = G.cards[c.k] || { b: 0, d: 0 };
+      if (ok) { st.b = Math.min(6, st.b + 1); st.d = new Date(ymd() + "T04:00").getTime() + INTERVAL[st.b] * DAY; q.shift(); }
+      else { st.b = 0; st.d = 0; q.push(q.shift()); }
+      G.cards[c.k] = st; G.reviews++; n++; flipped = false; activity(ok ? 1 : 0); render();
+    };
+    const a = $("#again"); if (a) { a.onclick = () => grade(false); $("#good").onclick = () => grade(true); }
+  };
+  render();
+}
+
+// ---------- Advent calendar ----------
+const ADVENT_DONE = {
+  12: () => isDone("m0"), 13: () => isDone("m1"), 14: () => isDone("m2"), 15: () => isDone("m3"), 16: () => isDone("m4"), 17: () => isDone("m5"),
+  18: () => G.gym >= 15, 19: () => isDone("b1"), 20: () => isDone("b2"),
+  21: () => Object.keys(G.days).some((d) => d >= "2026-12-21"), 22: () => (G.card22 || "").trim().split(/\s+/).filter(Boolean).length >= 15,
+  23: () => G.reviews >= 50, 24: () => Object.keys(G.days).some((d) => d >= "2026-12-24")
+};
+function doorState(n) {
+  if (G.doors[n]) return "open";
+  if (ymd() < `2026-12-${pad(n)}`) return "date";
+  return ADVENT_DONE[n] && ADVENT_DONE[n]() ? "ready" : "task";
+}
+let advSel = null;
+function viewAdvent() {
+  head({ back: "#today", title: "Advent calendar" });
+  const t = ymd(); if (advSel === null) { const ready = Object.keys(GM.advent).find((n) => doorState(+n) === "ready"); advSel = ready ? +ready : Math.min(24, Math.max(12, t.slice(0, 7) === "2026-12" ? +t.slice(8) : 12)); }
+  const LBL = { open: "opened", ready: "open me!", task: "to do", date: "" };
+  const doors = Object.keys(GM.advent).map(Number).map((n) => { const s = doorState(n); return `<button class="door ${n === 24 ? "big" : ""} ${s === "open" ? "op" : s === "ready" ? "rd" : s === "task" ? "task" : ""} ${advSel === n ? "sel" : ""}" data-n="${n}" aria-label="Door ${n}"><b>${n}</b><span>${LBL[s]}</span></button>`; }).join("");
+  const n = advSel, d = GM.advent[n], s = doorState(n);
+  const status = { open: ["Opened", "chip g"], ready: ["Ready to open", "chip c"], task: ["Do the task first", "chip"], date: ["Opens on " + n + " December", "chip"] }[s];
+  let extra = "";
+  if (d.kind === "card" && s !== "date") extra = `<label class="f" for="c22">Your Christmas message (in English, 15 words or more)</label><textarea id="c22" placeholder="Dear …, Merry Christmas! …">${esc(G.card22 || "")}</textarea>`;
+  let treat = "";
+  if (s === "open") {
+    if (d.kind === "colour") treat = COLOUR;
+    else treat = `<div class="treat">${esc(d.treat)}</div>${d.kind === "song" || d.kind === "letter" ? `<button class="btn ghost sm" data-say="${esc(d.treat.split("\n\n(")[0])}" data-v="A">${SPK} Listen</button>` : ""}${d.kind === "frame" ? `<a class="btn ghost sm" href="#fridge">See your fridge</a>` : ""}`;
+  }
+  $("#view").innerHTML = `<div class="stack"><div class="adv"><div class="kick" style="color:var(--gold)">Chapter 0 · Christmas ×4</div><h1 style="color:#fff">Advent calendar</h1><p class="sub" style="color:#D5E3DC;margin-top:4px">One small achievement behind every door, from 12 to 24 December. Each one hides a little treat.</p><div class="doors">${doors}</div></div>
+    <div class="card stack s"><div class="row" style="justify-content:space-between"><span class="kick">Door ${n} · ${n} Dec</span><span class="${status[1]}">${status[0]}</span></div><h2>${esc(d.t)}</h2><p style="margin:0;font-size:15px;line-height:1.5"><b>How to open it:</b> ${esc(d.how)}</p>${extra}
+    ${s === "ready" ? `<button class="btn" id="opn">Open door ${n}</button>` : ""}${treat}</div></div>`;
+  $$(".door").forEach((b) => (b.onclick = () => { advSel = +b.dataset.n; viewAdvent(); }));
+  const c = $("#c22"); if (c) c.oninput = (e) => { G.card22 = e.target.value; saveG(); const was = s; if (was === "task" && doorState(22) === "ready") viewAdvent(); };
+  const o = $("#opn"); if (o) o.onclick = () => { G.doors[n] = ymd(); activity(20); confetti(); toast(`Door ${n}: ${d.t} · +20 XP`); viewAdvent(); };
+}
+const COLOUR = `<svg viewBox="0 0 300 360" style="width:100%;background:#fff;border-radius:12px" role="img" aria-label="Colouring page: a Christmas tree with presents and a fire engine" fill="none" stroke="#1F2433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M150 30 l14 28 30 4 -22 21 5 30 -27 -14 -27 14 5 -30 -22 -21 30 -4z"/>
+<path d="M150 70 L95 150 H120 L70 225 H100 L50 300 H250 L200 225 H230 L180 150 H205 Z"/><rect x="135" y="300" width="30" height="30"/>
+<circle cx="120" cy="190" r="9"/><circle cx="175" cy="170" r="9"/><circle cx="150" cy="250" r="9"/><circle cx="95" cy="270" r="9"/><circle cx="205" cy="265" r="9"/>
+<rect x="20" y="300" width="50" height="40"/><path d="M45 300v40M20 320h50"/><rect x="230" y="290" width="55" height="50"/><path d="M257 290v50M230 315h55"/>
+<rect x="80" y="320" width="70" height="26" rx="4"/><rect x="150" y="326" width="28" height="20" rx="3"/><circle cx="98" cy="348" r="8"/><circle cx="165" cy="348" r="8"/><path d="M85 316l55-14"/></svg>
+<p class="sub">Take a screenshot to print it — or let Train colour it on paper.</p>`;
+
+// ---------- fridge & achievements ----------
+function viewFridge() {
+  head({}); const r = rankOf(G.xp);
+  const won = isDone("exam");
+  const mags = `<div class="mag ${won ? "on" : ""}">${won ? `<svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="Christmas tree magnet"><path d="M20 4 L32 22 H26 L34 32 H6 L14 22 H8 Z" fill="#E3B04B"/><rect x="17" y="32" width="6" height="5" fill="#C64A2F"/></svg>` : "0"}</div>` + Array.from({ length: 16 }, (_, i) => `<div class="mag">${i + 1}</div>`).join("");
+  $("#view").innerHTML = `<div class="stack"><div><div class="kick">Rank ${r.i + 1} · ${esc(r.name)}</div><h1>Your fridge</h1><p class="sub">${r.next ? `${r.next[0] - G.xp} XP to ${esc(r.next[1])}` : "Top rank reached!"}</p></div>
+    <div class="fridge ${G.doors[20] ? "gold" : ""} stack s"><div class="row" style="justify-content:flex-end"><div style="width:8px;height:56px;border-radius:4px;background:#B9C0CB"></div></div><div class="mags">${mags}</div><div class="center" style="font-size:12px;color:#4B5263">One magnet per stage · ${won ? 1 : 0} of 17</div></div>
+    <div class="kick m">Mum achievements · ${Object.keys(G.ach).length} of ${GM.achievements.length}</div>
+    <div class="grid2">${GM.achievements.map((a) => `<div class="ach ${G.ach[a.id] ? "on" : ""}"><b>${esc(a.t)}</b><span>${esc(a.d)}</span></div>`).join("")}</div>
+    <div class="grid3"><div class="stat"><b>${G.best}</b><span>best streak</span></div><div class="stat"><b>${deck().length}</b><span>words</span></div><div class="stat"><b>${Object.keys(G.doors).length}</b><span>doors open</span></div></div></div>`;
+}
+
+// ---------- settings ----------
+function viewSettings() {
+  head({ back: "#today", title: "Settings" }); TTS.load();
+  const opts = (sel) => TTS.voices.map((v) => `<option ${v.name === sel ? "selected" : ""}>${esc(v.name)}</option>`).join("");
+  $("#view").innerHTML = `<div class="stack"><h1>Settings</h1>
+    <div class="card stack s"><div class="kick">Voices</div><p class="sub">The app reads English aloud with your iPhone’s voices. ${TTS.voices.length} English voices found. For a more natural sound: iPhone Settings → Accessibility → Spoken Content → Voices → English → download an “Enhanced” or “Premium” voice.</p>
+      ${TTS.voices.length ? `<label class="f" for="va">Main voice (texts, Mei)</label><select id="va">${opts(TTS.pick(S.voiceA, 0).name)}</select><label class="f" for="vb">Second voice (other people)</label><select id="vb">${opts(TTS.pick(S.voiceB, 1).name)}</select>` : ""}
+      <label class="f">Speed</label><div class="row wrapr">${[0.8, 0.9, 0.95, 1, 1.1].map((r) => `<button class="tok ${S.rate === r ? "ok" : ""}" data-r="${r}">${r}×</button>`).join("")}</div>
+      <button class="btn ghost" data-say="Hello Chloe! Welcome to Global Mum. Let's learn some English together." data-v="A">${SPK} Test the voice</button></div>
+    <div class="card stack s"><div class="kick">Backup</div><p class="sub">Your progress lives only on this phone. Copy the backup code and keep it somewhere safe (for example, send it to yourself).</p>
+      <button class="btn ghost" id="exp">Copy backup code</button><textarea id="imp" placeholder="Paste a backup code here to restore it"></textarea><button class="btn ghost" id="impb">Restore from code</button></div>
+    <p class="sub center">Global Mum · made with love for Chloe</p></div>`;
+  const va = $("#va"); if (va) { va.onchange = () => { S.voiceA = va.value; saveS(); }; $("#vb").onchange = () => { S.voiceB = $("#vb").value; saveS(); }; }
+  $$("[data-r]").forEach((b) => (b.onclick = () => { S.rate = +b.dataset.r; saveS(); viewSettings(); }));
+  $("#exp").onclick = async () => { const code = btoa(unescape(encodeURIComponent(JSON.stringify(G)))); try { await navigator.clipboard.writeText(code); toast("Backup code copied"); } catch { $("#imp").value = code; toast("Copy the code from the box below"); } };
+  $("#impb").onclick = () => { try { const d = JSON.parse(decodeURIComponent(escape(atob($("#imp").value.trim())))); if (typeof d.xp !== "number") throw 0; if (!confirm("Replace the progress on this phone with the backup?")) return; Object.assign(G, d); saveG(); toast("Progress restored"); location.hash = "#today"; } catch { toast("That code doesn’t look right"); } };
+}
+
+// ---------- router ----------
+function route() {
+  TTS.stop(); closeSheet(); head.onzh = null;
+  const [name, arg] = location.hash.replace(/^#/, "").split("/");
+  ROUTE = name || "today";
+  const V = { today: viewToday, journey: viewJourney, chapter: viewChapter, m: () => viewMission(arg), boss: () => viewBoss(arg), exam: viewExam, practice: viewPractice, gym: () => viewGym(arg), mistakes: () => viewGym("mistakes"), cards: viewCards, advent: () => { viewAdvent(); }, fridge: viewFridge, settings: viewSettings };
+  (V[ROUTE] || viewToday)(); tabs(); window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#advent")) advSel = null; route(); });
+document.body.classList.toggle("zhon", S.zh);
+route();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded || !navigator.serviceWorker.controller) return; reloaded = true; location.reload(); });
+}
