@@ -11,7 +11,48 @@ const store = {
 const S = Object.assign({ zh: false, voiceA: "", voiceB: "", voiceM: "", voiceF2: "", rate: 0.95 }, store.get("settings", {}));
 const saveS = () => store.set("settings", S);
 const G = Object.assign({ xp: 0, streak: 0, best: 0, last: "", freezes: 0, days: {}, done: {}, scores: {}, prog: {}, cards: {}, reviews: 0, gym: 0, mistakes: [], doors: {}, card22: "", turns: {}, ach: {}, look: {} }, store.get("game", {}));
-const saveG = () => store.set("game", G);
+const saveG = () => { store.set("game", G); if (typeof schedulePush === "function") schedulePush(); };
+
+// ---------- sync with a private GitHub repo, so Alberto can follow Chloe's progress ----------
+// The key (a GitHub token with access to that repo only) stays on the phone, never in the code.
+const SYNC = { repo: "albertomirandaordono-maker/global-mum-datos", path: "data/chloe.json" };
+const K = Object.assign({ key: "", role: "", lastSync: "", err: "" }, store.get("sync", {}));
+const saveK = () => store.set("sync", K);
+let syncT = null, syncSha = null, syncBusy = false;
+const ghHead = () => ({ Authorization: `Bearer ${K.key}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
+const ghUrl = () => `https://api.github.com/repos/${SYNC.repo}/contents/${SYNC.path}`;
+const b64e = (t) => btoa(unescape(encodeURIComponent(t)));
+const b64d = (t) => decodeURIComponent(escape(atob(t.replace(/\s/g, ""))));
+async function ghGet() {
+  const r = await fetch(ghUrl() + "?t=" + Date.now(), { headers: ghHead(), cache: "no-store" });
+  if (r.status === 404) { syncSha = null; return null; }
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  const j = await r.json(); syncSha = j.sha; return JSON.parse(b64d(j.content));
+}
+async function pushNow() {
+  if (!K.key || K.role !== "chloe" || syncBusy) return;
+  syncBusy = true; clearTimeout(syncT);
+  try {
+    const content = b64e(JSON.stringify({ v: 1, at: new Date().toISOString(), game: G }, null, 1));
+    const put = () => fetch(ghUrl(), { method: "PUT", headers: ghHead(), body: JSON.stringify({ message: "Chloe’s progress · " + ymd(), content, ...(syncSha ? { sha: syncSha } : {}) }) });
+    let r = await put();
+    if (r.status === 409 || r.status === 422) { await ghGet(); r = await put(); }
+    if (!r.ok) throw new Error("GitHub " + r.status);
+    syncSha = (await r.json()).content.sha; K.lastSync = new Date().toISOString(); K.err = "";
+  } catch (e) { K.err = String(e.message || e); }
+  finally { syncBusy = false; saveK(); }
+}
+function schedulePush() { if (!K.key || K.role !== "chloe") return; clearTimeout(syncT); syncT = setTimeout(pushNow, 4000); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncT) pushNow(); });
+async function syncStart() {
+  if (!K.key || K.role !== "chloe") return;
+  try {
+    const remote = await ghGet();
+    const fresh = !G.xp && !Object.keys(G.done).length;
+    if (remote && remote.game && fresh && remote.game.xp > 0) { Object.assign(G, remote.game); store.set("game", G); toast("Progress restored from your backup"); route(); }
+    else schedulePush();
+  } catch (e) { K.err = String(e.message || e); saveK(); }
+}
 const M = GM.missions, B = GM.bosses;
 const findM = (id) => M.find((m) => m.id === id);
 
@@ -239,6 +280,7 @@ function viewToday() {
   }
   const due = dueCards().length;
   $("#view").innerHTML = `<div class="stack">
+    ${K.key && K.role === "coach" ? `<a class="card row" href="#coach" style="text-decoration:none;color:var(--ink);gap:12px;background:var(--blue-l)"><span style="font-size:26px">👀</span><div style="flex:1"><b>Ver el progreso de Chloe</b><div class="sub" style="font-size:13px">Racha, misiones, puertas y lo que ha escrito</div></div><span>›</span></a>` : ""}
     <div><h1>${hi}, Chloe</h1>${Z(h < 12 ? "早上好，Chloe" : h < 18 ? "下午好，Chloe" : "晚上好，Chloe")}</div>
     <div class="stats3">
       <div class="st f"><span class="ic">${CART.flame}</span><b>${streakNow()}</b><span>day streak</span>${G.freezes ? `<small>😴 ${G.freezes} nap day${G.freezes > 1 ? "s" : ""}</small>` : `<small>${activeToday() ? "done today ✓" : "study today!"}</small>`}</div>
@@ -629,6 +671,39 @@ function viewFridge() {
 }
 
 // ---------- settings ----------
+
+// ---------- Alberto's view: Chloe's progress (read from the private repo) ----------
+const agoES = (iso) => { if (!iso) return "nunca"; const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? "ahora mismo" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
+const fmtES = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" }) : "";
+async function viewCoach() {
+  head({ back: "#today", title: "Progreso de Chloe" });
+  if (!K.key) { $("#view").innerHTML = `<div class="stack"><h1>Progreso de Chloe</h1><p class="sub">Primero pon la clave en Settings → Progress sync.</p><a class="btn" href="#settings">Ir a Settings</a></div>`; return; }
+  const cached = store.get("coach", null);
+  const draw = (data, note) => {
+    if (!data) { $("#view").innerHTML = `<div class="stack"><h1>Progreso de Chloe</h1><p class="sub">${note || "Todavía no hay datos: Chloe tiene que abrir la app con la clave puesta en su móvil."}</p><button class="btn ghost" id="refresh">Actualizar</button></div>`; $("#refresh").onclick = viewCoach; return; }
+    const g = Object.assign({ xp: 0, streak: 0, best: 0, days: {}, done: {}, scores: {}, prog: {}, cards: {}, reviews: 0, gym: 0, mistakes: [], doors: {}, turns: {}, ach: {}, look: {} }, data.game);
+    const r = rankOf(g.xp), streak = g.last === ymd() || g.last === ymd(new Date(Date.now() - 864e5)) ? g.streak : 0;
+    const icon = GM.mei[r.i][(g.look || {})[r.i] || 0].svg;
+    const days = Array.from({ length: 14 }, (_, k) => { const d = ymd(new Date(Date.now() - (13 - k) * 864e5)); return [d, g.days[d] || 0]; });
+    const mx = Math.max(20, ...days.map((d) => d[1]));
+    const bars = days.map(([d, x]) => `<div class="cb"><div style="height:${Math.round((x / mx) * 100)}%" class="${x ? "on" : ""}" title="${d}: ${x} XP"></div><span>${"LMXJVSD"[(new Date(d + "T12:00:00").getDay() + 6) % 7]}</span></div>`).join("");
+    const path = PATH.map((st, k) => { const done = g.done[st.id], pr = g.prog[st.id], sc = g.scores[st.id]; return `<div class="crow"><span class="num ${done ? "d" : pr ? "c" : ""}">${done ? "✓" : st.kind === "b" ? "★" : st.kind === "x" ? "✎" : k}</span><div style="flex:1;min-width:0"><b>${esc(st.title)}</b><div class="sub" style="font-size:12.5px">${done ? "Hecho " + fmtES(done) : pr ? `En curso · paso ${pr + 1} de 8` : "Sin empezar"}${sc ? ` · ${sc}%` : ""}</div></div></div>`; }).join("");
+    const doors = Object.keys(GM.advent).map((n) => `<span class="cd ${g.doors[n] ? "on" : ""}">${n}</span>`).join("");
+    const writings = M.filter((m) => (g.turns[m.id] || "").trim()).map((m) => `<div class="cw"><div class="kick">${esc(m.title)}</div><p>${esc(g.turns[m.id])}</p></div>`).join("") + ((g.card22 || "").trim() ? `<div class="cw"><div class="kick">Felicitación de Navidad (puerta 22)</div><p>${esc(g.card22)}</p></div>` : "");
+    $("#view").innerHTML = `<div class="stack">
+      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>Progreso de Chloe</h1><p class="sub" style="font-size:13px">Última vez que guardó: ${agoES(data.at)}${note ? " · " + note : ""}</p></div><button class="speak" id="refresh" aria-label="Actualizar">↻</button></div>
+      <div class="stats3"><div class="st f"><b>${streak}</b><span>días seguidos</span><small>récord ${g.best}</small></div><div class="st x"><b>${g.xp}</b><span>XP</span><small>+${g.days[ymd()] || 0} hoy</small></div><div class="st r"><span class="ic mei">${icon}</span><b class="rk">${esc(r.name)}</b><span>rango ${r.i + 1} de 8</span></div></div>
+      <div class="card stack s"><div class="kick">Últimos 14 días (XP)</div><div class="cbars">${bars}</div><p class="sub" style="font-size:13px">Última actividad: ${g.last ? fmtES(g.last) : "todavía ninguna"}</p></div>
+      <div class="card stack s"><div class="kick">Capítulo 0 · ${PATH.filter((st) => g.done[st.id]).length}/${PATH.length} hechos</div>${path}</div>
+      <div class="card stack s"><div class="kick">Calendario de Adviento · ${Object.keys(g.doors).length} puertas abiertas</div><div class="cdoors">${doors}</div></div>
+      <div class="card stack s"><div class="kick">Práctica</div><div class="grid3"><div class="stat"><b>${Object.keys(g.cards).length}</b><span>palabras en flashcards</span></div><div class="stat"><b>${g.reviews}</b><span>repasos</span></div><div class="stat"><b>${g.gym}</b><span>ejercicios en el gym</span></div></div><p class="sub" style="font-size:13px">${g.mistakes.length} errores pendientes de corregir · ${Object.keys(g.ach).length} logros</p></div>
+      ${writings ? `<div class="card stack s"><div class="kick">Lo que ha escrito (Your turn)</div>${writings}</div>` : ""}</div>`;
+    $("#refresh").onclick = viewCoach;
+  };
+  if (cached) draw(cached, "actualizando…"); else $("#view").innerHTML = `<p class="sub center">Cargando…</p>`;
+  try { const d = await ghGet(); if (d) store.set("coach", d); if (location.hash.startsWith("#coach")) draw(d); }
+  catch (e) { if (location.hash.startsWith("#coach")) draw(cached, `sin conexión con GitHub (${esc(e.message)})`); }
+}
 function viewSettings() {
   head({ back: "#today", title: "Settings" }); TTS.load();
   const V = TTS.voices, best = V.length ? Math.max(...V.map(vQual)) : 0;
@@ -644,12 +719,36 @@ function viewSettings() {
       <p class="sub" style="font-size:13px">German words use: <b>${TTS.de ? esc(vLabel(TTS.de)) : "no German voice on this phone"}</b></p>
       <label class="f">Speed</label><div class="row wrapr">${[0.8, 0.9, 0.95, 1, 1.1].map((r) => `<button class="tok ${S.rate === r ? "ok" : ""}" data-r="${r}">${r}×</button>`).join("")}</div>
       <button class="btn ghost" data-say="Hello Chloe! Welcome to Global Mum. Let's learn some English together." data-v="A">${SPK} Test the voice</button></div>
+    <div class="card stack s"><div class="kick">Progress sync</div>${Z("进度同步")}
+      <p class="sub">Saves your progress online in a private place, so it is never lost and Alberto can cheer you on.</p>${Z("把你的进度保存在一个私密的地方，不会丢失，Alberto 也能看到并为你加油。")}
+      <label class="f" for="skey">Key</label><input id="skey" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(K.key)}">
+      <label class="f">This phone is…</label><div class="row wrapr"><button class="tok ${K.role === "chloe" ? "ok" : ""}" data-role2="chloe">Chloe’s phone</button><button class="tok ${K.role === "coach" ? "ok" : ""}" data-role2="coach">Alberto’s phone</button></div>
+      <button class="btn ghost" id="ssave">Save and test</button>
+      <p class="sub" id="sstat" style="font-size:13px">${K.key ? (K.err ? "⚠️ " + esc(K.err) : K.role === "chloe" ? "Last saved: " + (K.lastSync ? new Date(K.lastSync).toLocaleString() : "not yet") : K.role === "coach" ? "Ready to follow Chloe’s progress." : "") : "Not connected."}</p>
+      ${K.key && K.role === "coach" ? `<a class="btn" href="#coach">Ver el progreso de Chloe</a>` : ""}</div>
     <div class="card stack s"><div class="kick">Backup</div><p class="sub">Your progress lives only on this phone. Copy the backup code and keep it somewhere safe (for example, send it to yourself).</p>
       <button class="btn ghost" id="exp">Copy backup code</button><textarea id="imp" placeholder="Paste a backup code here to restore it"></textarea><button class="btn ghost" id="impb">Restore from code</button></div>
     <p class="sub center">Global Mum · made with love for Chloe</p></div>`;
   $$("[data-role]").forEach((sel) => (sel.onchange = () => { S[{ A: "voiceA", M: "voiceM", F2: "voiceF2" }[sel.dataset.role]] = sel.value; saveS(); const b = sel.parentNode.querySelector("[data-say]"); if (b) say(b.dataset.say, sel.dataset.role); }));
   $$("[data-r]").forEach((b) => (b.onclick = () => { S.rate = +b.dataset.r; saveS(); viewSettings(); }));
   $("#exp").onclick = async () => { const code = btoa(unescape(encodeURIComponent(JSON.stringify(G)))); try { await navigator.clipboard.writeText(code); toast("Backup code copied"); } catch { $("#imp").value = code; toast("Copy the code from the box below"); } };
+  $$("[data-role2]").forEach((b) => (b.onclick = () => { K.role = b.dataset.role2; $$("[data-role2]").forEach((x) => x.classList.toggle("ok", x === b)); }));
+  $("#ssave").onclick = async () => {
+    K.key = $("#skey").value.trim(); K.err = ""; saveK();
+    if (!K.key) { $("#sstat").textContent = "Not connected."; return; }
+    if (!K.role) { $("#sstat").textContent = "Choose whose phone this is."; return; }
+    $("#sstat").textContent = "Testing…";
+    try {
+      const r = await fetch(`https://api.github.com/repos/${SYNC.repo}`, { headers: ghHead(), cache: "no-store" });
+      if (r.status === 401) throw new Error("the key is not valid");
+      if (r.status === 404 || r.status === 403) throw new Error("the key cannot open the repository " + SYNC.repo);
+      if (!r.ok) throw new Error("GitHub " + r.status);
+      await ghGet();
+      if (K.role === "chloe") { await pushNow(); if (K.err) throw new Error(K.err); toast("Connected · progress saved"); }
+      else toast("Connected");
+      viewSettings();
+    } catch (e) { K.err = String(e.message || e); saveK(); $("#sstat").textContent = "⚠️ " + K.err; }
+  };
   $("#impb").onclick = () => { try { const d = JSON.parse(decodeURIComponent(escape(atob($("#imp").value.trim())))); if (typeof d.xp !== "number") throw 0; if (!confirm("Replace the progress on this phone with the backup?")) return; Object.assign(G, d); saveG(); toast("Progress restored"); location.hash = "#today"; } catch { toast("That code doesn’t look right"); } };
 }
 
@@ -658,12 +757,12 @@ function route() {
   TTS.stop(); closeSheet(); head.onzh = null;
   const [name, arg] = location.hash.replace(/^#/, "").split("/");
   ROUTE = name || "today";
-  const V = { today: viewToday, journey: viewJourney, chapter: viewChapter, m: () => viewMission(arg), boss: () => viewBoss(arg), exam: viewExam, practice: viewPractice, gym: () => viewGym(arg), mistakes: () => viewGym("mistakes"), cards: viewCards, advent: () => { viewAdvent(); }, fridge: viewFridge, settings: viewSettings };
+  const V = { today: viewToday, journey: viewJourney, chapter: viewChapter, m: () => viewMission(arg), boss: () => viewBoss(arg), exam: viewExam, practice: viewPractice, gym: () => viewGym(arg), mistakes: () => viewGym("mistakes"), cards: viewCards, advent: () => { viewAdvent(); }, fridge: viewFridge, settings: viewSettings, coach: viewCoach };
   (V[ROUTE] || viewToday)(); tabs(); window.scrollTo(0, 0); navMax();
 }
 window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#advent")) advSel = null; route(); });
 document.body.classList.toggle("zhon", S.zh);
-route();
+route(); syncStart();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
