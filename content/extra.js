@@ -69,7 +69,7 @@ GM.bosses = [
 
 GM.ranks = [[0, `Tourist`], [400, `Visitor`], [1000, `Newcomer`], [1800, `Neighbour`], [2800, `Local`], [4000, `Insider`], [5500, `Ambassador`], [7500, `Global Mum`]];
 
-// Advent calendar: door n opens on n December if its task is done.
+// Advent calendar: door n opens on n December if its task is done (12–25 December).
 GM.advent = {
   12: { t: `First Snowflake`, how: `Finish the Prologue: Meet Mei.`, kind: "text", treat: `German word of the day: die Schneeflocke = the snowflake (雪花). And der Schnee = the snow. Nico has asked “Wann schneit es?” (When will it snow?) eleven times today.` },
   13: { t: `Boots by the Door`, how: `Finish Mission 1: Boots by the Door.`, kind: "song", treat: `O Christmas tree, O Christmas tree,\nHow lovely are thy branches!\nNot only green in summer’s heat,\nBut also winter’s snow and sleet.\nO Christmas tree, O Christmas tree,\nHow lovely are thy branches!\n\n(In German: “O Tannenbaum, o Tannenbaum, wie grün sind deine Blätter…”)` },
@@ -83,7 +83,46 @@ GM.advent = {
   21: { t: `Shortest Day`, how: `Do any lesson, review or exercise on 21 December or later.`, kind: "text", treat: `21 December is the winter solstice — die Wintersonnenwende. In Frankfurt the sun rises at about 8:20 and sets at about 16:25: only 8 hours of daylight. In Shanghai you get about 10 hours. In Chinese tradition it’s 冬至, when many families eat 汤圆 or 饺子. From tomorrow, the days get longer!` },
   22: { t: `Card Writer`, how: `Write a Christmas message in English (at least 15 words) behind this door.`, kind: "card", treat: `Ideas for Christmas cards:\n\n• “Wishing you a warm and peaceful Christmas and a happy New Year.”\n• “Merry Christmas from our little family in Frankfurt! We miss you.”\n• “Thank you for everything this year. Have a wonderful Christmas!”\n• “Season’s greetings!” (good for colleagues)` },
   23: { t: `Snowstorm`, how: `Review 50 flashcards in total.`, kind: "song", treat: `Deck the halls with boughs of holly,\nFa la la la la, la la la la!\n’Tis the season to be jolly,\nFa la la la la, la la la la!\nDon we now our gay apparel,\nFa la la, la la la, la la la!\nTroll the ancient Yuletide carol,\nFa la la la la, la la la la!\n\n(holly = 冬青 · jolly = happy · apparel = clothes · Yuletide = Christmas time)` },
-  24: { t: `Christmas Eve Scholar`, how: `Be active on 24 December or later.`, kind: "letter", treat: `Dear friend,\n\nIt’s Christmas Eve in Frankfurt. The Christkind is coming tonight, Papá Noel tomorrow, the Kings in January and the red envelopes in February. Nico thinks he lives in the best country in the world. Bao is asleep in her new cardboard box.\n\nThank you for reading my diary every day. Your English is better than you think — I hope you know that.\n\nNext year we have a lot to talk about: bilingual kids, tiger mums, German flats without kitchens… I’ll be here.\n\nMerry Christmas, 圣诞快乐, Feliz Navidad, Frohe Weihnachten!\n\nMei` }
+  24: { t: `Christmas Eve Scholar`, how: `Be active on 24 December or later.`, kind: "letter", treat: `Dear friend,\n\nIt’s Christmas Eve in Frankfurt. The Christkind is coming tonight, Papá Noel tomorrow, the Kings in January and the red envelopes in February. Nico thinks he lives in the best country in the world. Bao is asleep in her new cardboard box.\n\nThank you for reading my diary every day. Your English is better than you think — I hope you know that.\n\nNext year we have a lot to talk about: bilingual kids, tiger mums, German flats without kitchens… I’ll be here.\n\nMerry Christmas, 圣诞快乐, Feliz Navidad, Frohe Weihnachten!\n\nMei` },
+  25: { t: `The Child Is Born`, how: `Be active on 25 December (Christmas Day).`, kind: "nativity",
+    treat: `Merry Christmas! Today Christians all over the world remember the birth of Jesus. For hundreds of years before that night in Bethlehem, the prophets of Israel had spoken about a child who would come.
+
+THE PROPHECIES
+• About 1,000 years before: God promised King David that one of his descendants would have a kingdom that would last for ever (2 Samuel 7).
+• About 700 years before, the prophet Isaiah wrote: “The virgin will become pregnant and give birth to a son, and she will call him Immanuel” — which means “God with us” (Isaiah 7:14).
+• Isaiah also wrote: “A child is born for us, a son is given to us … and he will be called Wonderful Counsellor, Mighty God, Everlasting Father, Prince of Peace” (Isaiah 9:6).
+• The prophet Micah named the town: “But you, Bethlehem, although you are small among the towns of Judah, out of you will come a ruler for Israel” (Micah 5:2).
+• Even older words spoke of “a star that will come out of Jacob” (Numbers 24:17), and of kings from far away who would bring gifts of gold and incense (Psalm 72, Isaiah 60).
+
+HOW IT HAPPENED
+In Nazareth, the angel Gabriel visited a young woman called Mary and told her that she would have a son. Mary was afraid, but she answered: “I am the Lord’s servant. Let it happen as you have said.” Mary was engaged to Joseph, a carpenter from the family of King David.
+
+Then the Roman emperor, Caesar Augustus, ordered a census, and everyone had to go to their family’s home town. So Joseph and Mary, who was expecting her baby, travelled about 150 kilometres to Bethlehem: the town Micah had named. There was no room for them at the inn. That night Mary gave birth to her first son, wrapped him in cloth and laid him in a manger, the box where animals eat.
+
+In the fields nearby, shepherds were watching their sheep. An angel appeared and said: “Don’t be afraid. I bring you good news of great joy for all the people. Today in the town of David a Saviour has been born for you.” Suddenly many angels were singing: “Glory to God in the highest, and peace on earth.” The shepherds hurried to Bethlehem and found the baby, just as the angel had said.
+
+Later, wise men from the East followed a star to Bethlehem and brought gold, frankincense and myrrh. In Spain they are the Reyes Magos, who still bring presents on 6 January.
+
+Words for today: the Nativity = the birth of Jesus · a prophecy = words that say what will happen · a manger = a box for animals’ food · a shepherd = a person who looks after sheep · a census = an official count of people · frankincense and myrrh = sweet-smelling resins, precious gifts in ancient times.`,
+    zh: `圣诞快乐！今天，世界各地的基督徒纪念耶稣的诞生。在伯利恒的那一夜之前几百年，以色列的先知们就已经说到一个将要来临的孩子。
+
+预言
+• 大约一千年前：神应许大卫王，他的一位后裔将拥有一个永远长存的国度（撒母耳记下 7 章）。
+• 大约七百年前，先知以赛亚写道：“必有童女怀孕生子，给他起名叫以马内利”，意思是“神与我们同在”（以赛亚书 7:14）。
+• 以赛亚还写道：“因有一婴孩为我们而生，有一子赐给我们……他名称为奇妙、策士、全能的神、永在的父、和平的君”（以赛亚书 9:6）。
+• 先知弥迦说出了那座城的名字：“伯利恒啊，你在犹大诸城中为小，将来必有一位从你那里出来，为我作以色列的掌权者”（弥迦书 5:2）。
+• 更古老的经文说到“有星要出于雅各”（民数记 24:17），还说远方的君王要带着金子和乳香来献礼（诗篇 72 篇、以赛亚书 60 章）。
+
+事情是怎样发生的
+在拿撒勒，天使加百列来到一位名叫玛利亚的年轻女子那里，告诉她将要生一个儿子。玛利亚很害怕，但她回答说：“我是主的使女，情愿照你的话成就在我身上。”玛利亚已经许配给约瑟，他是大卫家族的一位木匠。
+
+后来，罗马皇帝凯撒奥古斯都下令登记户口，人人都要回到自己家族的故乡。于是约瑟和怀着孩子的玛利亚走了大约 150 公里，来到伯利恒——正是弥迦说过的那座城。客店里没有他们的地方。那天夜里，玛利亚生下了头胎的儿子，用布包起来，放在马槽里，就是给牲口吃食的槽。
+
+附近的田野里，牧羊人正在看守羊群。一位天使向他们显现，说：“不要惧怕！我报给你们大喜的信息，是关乎万民的：今天在大卫的城里，为你们生了救主。”忽然有许多天使一起歌唱：“在至高之处荣耀归于神，在地上平安归于人。”牧羊人急忙赶到伯利恒，找到了那个婴孩，正如天使所说的。
+
+后来，东方的博士跟着一颗星来到伯利恒，献上黄金、乳香和没药。在西班牙，他们就是“三王”（Reyes Magos），至今仍在 1 月 6 日给孩子们带来礼物。
+
+今天的单词：the Nativity = 耶稣诞生 · a prophecy = 预言 · a manger = 马槽 · a shepherd = 牧羊人 · a census = 人口普查 · frankincense and myrrh = 乳香和没药` }
 };
 
 GM.achievements = [
