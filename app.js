@@ -10,7 +10,7 @@ const store = {
 };
 const S = Object.assign({ zh: false, voiceA: "", voiceB: "", rate: 0.95 }, store.get("settings", {}));
 const saveS = () => store.set("settings", S);
-const G = Object.assign({ xp: 0, streak: 0, best: 0, last: "", freezes: 0, days: {}, done: {}, scores: {}, prog: {}, cards: {}, reviews: 0, gym: 0, mistakes: [], doors: {}, card22: "", turns: {}, ach: {} }, store.get("game", {}));
+const G = Object.assign({ xp: 0, streak: 0, best: 0, last: "", freezes: 0, days: {}, done: {}, scores: {}, prog: {}, cards: {}, reviews: 0, gym: 0, mistakes: [], doors: {}, card22: "", turns: {}, ach: {}, look: {} }, store.get("game", {}));
 const saveG = () => store.set("game", G);
 const M = GM.missions, B = GM.bosses;
 const findM = (id) => M.find((m) => m.id === id);
@@ -162,16 +162,26 @@ const dueCards = () => { const now = Date.now(); return deck().filter((c) => !G.
 
 // ---------- rank ladder (tap the rank tile) ----------
 const RANK_ZH = [`游客`, `访客`, `新来的`, `邻居`, `本地人`, `自己人`, `大使`, `环球妈妈`];
+// Mei's outfit for each rank: option A by default, Chloe can switch to B or C
+const LOOK_ZH = [[`太阳帽和相机`, `帽子、墨镜和地图`, `渔夫帽和自拍杆`], [`贝雷帽和围巾`, `雨伞和风衣`, `背包和旅行指南`], [`搬家纸箱`, `毛线帽和羽绒服`, `新钥匙`], [`给邻居的蛋糕`, `垃圾分类达人`, `茶和一句 Hallo`], [`巴伐利亚裙`, `椒盐卷饼和苹果酒`, `自行车头盔`], [`圣马丁灯笼`, `幼儿园妈妈`, `热红酒达人`], [`三国旗绶带`, `麦克风`, `挥舞旗帜`], [`皇冠和斗篷`, `超级妈妈`, `手捧世界`]];
+const lookOf = (i) => (G.look || {})[i] || 0;
+const meiIcon = (i) => GM.mei[i][lookOf(i)].svg;
 function openRanks() {
   const r = rankOf(G.xp);
   const rows = GM.ranks.map(([xp, name], i) => {
     const got = i <= r.i;
+    const pick = got ? `<label class="rksel"><span class="vh">Outfit for ${esc(name)}</span><select data-look="${i}">${GM.mei[i].map((o, k) => `<option value="${k}" ${k === lookOf(i) ? "selected" : ""}>${o.k} · ${esc(o.t)}${S.zh ? " · " + LOOK_ZH[i][k] : ""}</option>`).join("")}</select></label>` : "";
     return `<div class="rkrow ${got ? "got" : "lk"} ${i === r.i ? "cur" : ""}">
-      <span class="rkic">${got ? CART.medal : `<span class="lock">🔒 Locked</span>`}</span>
-      <span class="rkn"><b>${i + 1}. ${esc(name)}</b>${Z(RANK_ZH[i])}</span>
+      <span class="rkic">${got ? `<span class="mei">${meiIcon(i)}</span>` : `<span class="lock">🔒 Locked</span>`}</span>
+      <span class="rkn"><b>${i + 1}. ${esc(name)}</b>${Z(RANK_ZH[i])}${pick}</span>
       <span class="rkxp">${i === r.i ? "You are here" : xp.toLocaleString("en") + " XP"}</span></div>`;
   }).join("");
-  openSheet(`<div><h2>All ranks</h2>${Z("所有等级")}</div><p class="sub">${r.next ? `${r.next[0] - G.xp} XP to ${esc(r.next[1])}.` : "You reached the top rank!"}</p><div class="rklist">${rows}</div>`);
+  openSheet(`<div><h2>All ranks</h2>${Z("所有等级")}</div><p class="sub">${r.next ? `${r.next[0] - G.xp} XP to ${esc(r.next[1])}.` : "You reached the top rank!"}</p><p class="sub" style="font-size:13px">Pick Mei’s outfit for every rank you have unlocked.</p>${Z("为每个已解锁的等级选择 Mei 的装扮。")}<div class="rklist">${rows}</div>`);
+  $$("[data-look]").forEach((sel) => (sel.onchange = () => {
+    G.look = G.look || {}; G.look[sel.dataset.look] = +sel.value; saveG();
+    const ic = sel.closest(".rkrow").querySelector(".mei"); if (ic) ic.innerHTML = meiIcon(+sel.dataset.look);
+    const t = $("#rankt .ic"); if (t) t.innerHTML = meiIcon(rankOf(G.xp).i);
+  }));
 }
 function viewToday() {
   head({}); const h = new Date().getHours();
@@ -199,7 +209,7 @@ function viewToday() {
     <div class="stats3">
       <div class="st f"><span class="ic">${CART.flame}</span><b>${streakNow()}</b><span>day streak</span>${G.freezes ? `<small>😴 ${G.freezes} nap day${G.freezes > 1 ? "s" : ""}</small>` : `<small>${activeToday() ? "done today ✓" : "study today!"}</small>`}</div>
       <div class="st x"><span class="ic">${CART.star}</span><b>${G.xp}</b><span>XP</span><small>+${G.days[ymd()] || 0} today</small></div>
-      <div class="st r" id="rankt" role="button"><span class="ic">${CART.medal}</span><b class="rk">${esc(r.name)}</b><span>rank ${r.i + 1} of 8</span><small>${r.next ? r.next[0] - G.xp + " XP to go" : "top rank"}</small><small class="tapme">See all ranks ›</small></div>
+      <div class="st r" id="rankt" role="button"><span class="ic mei">${meiIcon(r.i)}</span><b class="rk">${esc(r.name)}</b><span>rank ${r.i + 1} of 8</span><small>${r.next ? r.next[0] - G.xp + " XP to go" : "top rank"}</small><small class="tapme">See all ranks ›</small></div>
     </div>
     ${r.next ? `<div class="rankbar" id="rankb" role="button"><div class="row" style="justify-content:space-between;font-size:12px;color:var(--mut)"><span>${esc(r.name)}</span><span>Next: <b style="color:var(--ink)">${esc(r.next[1])}</b></span></div><div class="rb"><div style="width:${Math.round(((G.xp - GM.ranks[r.i][0]) / (r.next[0] - GM.ranks[r.i][0])) * 100)}%"></div></div></div>` : ""}
     ${dec ? `<a class="advent" href="#advent"><div class="row" style="justify-content:space-between"><b class="disp" style="font-size:16px">Advent calendar</b><span style="font-size:12px;opacity:.9">${readyDoors ? readyDoors + " door" + (readyDoors > 1 ? "s" : "") + " ready to open!" : "Tap to see the doors"}</span></div><div class="doors7">${strip}</div></a>` : ""}

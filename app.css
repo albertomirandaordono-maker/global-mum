@@ -203,3 +203,8 @@ header.top.flat .wrap{height:50px}
 .rkrow.lk .rkn b{color:var(--mut)}
 .rkxp{font-size:12px;font-weight:600;color:var(--mut);text-align:right}
 .rkrow.cur .rkxp{color:var(--ink)}
+.st .ic.mei{width:56px;height:56px;border-radius:16px;background:none;box-shadow:none;margin:-4px 0 4px -4px}
+.st .ic.mei svg{width:56px;height:56px;transform:none;filter:drop-shadow(0 2px 0 rgba(52,48,63,.12))}
+.rkic .mei{display:flex}.rkic .mei svg{width:58px;height:58px}
+.rksel select{margin-top:6px;max-width:100%;font:600 13px Inter,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:6px 26px 6px 10px;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
