@@ -451,33 +451,39 @@ function viewExam() {
 }
 
 // ---------- chapter & journey ----------
+// Chinese subtitles for the Journey and Practice menus
+const JZH = { "CHAPTER 0 · RIGHT NOW": "第 0 章 · 现在", "ACT I · HOME": "第一幕 · 家", "ACT II · MUM LIFE AROUND THE WORLD": "第二幕 · 世界各地的妈妈生活", "ACT III · DEUTSCHLAND DEEP DIVE": "第三幕 · 深入了解德国", "ACT IV · GLOBAL FAMILY": "第四幕 · 环球家庭",
+  0: "圣诞节 ×4", 1: "三种语言，一个家", 2: "虎妈 vs 西班牙妈妈 vs 德国妈妈", 3: "欢迎！在德国的第一周", 4: "在异国出生", 5: "儿科医生：健康与看病", 6: "幼儿园、学校和入学糖果筒", 7: "饭桌上的较量", 8: "海外职场妈妈", 9: "德国制造", 10: "德国节日的一年", 11: "不成文的规矩", 12: "德国的故事", 13: "周末探险", 14: "根：让中文延续下去", 15: "¡Olé! 西班牙的一面", 16: "环球妈妈" };
+const GZH = { m0: "一般现在时 vs 现在进行时", m1: "一般过去时：规则与不规则动词", m2: "much、many、some、any、a few、a little", m3: "现在完成时 vs 一般过去时", m4: "冠词：a、an、the 或不用冠词", m5: "比较级、最高级、too 和 enough" };
+const RANK_ZH_BY = { Visitor: "访客", Newcomer: "新来的", Neighbour: "邻居", Local: "本地人", Insider: "自己人", Ambassador: "大使", "Global Mum": "环球妈妈" };
+
 function viewChapter() {
   head({ back: "#journey", title: "Chapter 0 · Christmas ×4" });
   const done = PATH.filter((s) => isDone(s.id)).length;
-  $("#view").innerHTML = `<div class="stack"><div><div class="kick">Chapter 0 · ${done}/${PATH.length} done</div><h1>${esc(GM.chapter.title)}</h1><p class="sub">${esc(GM.chapter.sub)}. One mission a day, bosses at the weekend.</p></div>
+  $("#view").innerHTML = `<div class="stack"><div><div class="kick">Chapter 0 · ${done}/${PATH.length} done</div><h1>${esc(GM.chapter.title)}</h1>${Z("圣诞节 ×4")}<p class="sub">${esc(GM.chapter.sub)}. One mission a day, bosses at the weekend.</p>${Z("Mei 在法兰克福的第一个圣诞节。每天一个任务，周末挑战大怪兽。")}</div>
     <div class="stack s">${PATH.map((s, k) => { const op = isOpen(k), d = isDone(s.id); return `<a class="steprow ${op ? "" : "lock"}" href="${op ? hrefOf(s) : "#chapter"}"><span class="num ${d ? "d" : op ? "c" : ""}">${d ? "✓" : s.kind === "b" ? "★" : s.kind === "x" ? "✎" : k}</span><div style="flex:1"><b style="font-size:15px">${esc(s.title)}</b>${Z(TZ[s.id][0])}<div class="sub" style="font-size:13px">${esc(s.day)}${s.kind === "m" ? " · " + esc(findM(s.id).gram.title) : ""}${G.scores[s.id] ? " · " + G.scores[s.id] + "%" : ""}</div></div>${op ? "" : "🔒"}</a>`; }).join("")}</div></div>`;
 }
 function viewJourney() {
   head({});
   const done = PATH.filter((s) => isDone(s.id)).length;
-  $("#view").innerHTML = `<div class="stack"><div><div class="kick">Your journey · 17 stages</div><h1>From Shanghai to Frankfurt</h1></div>
-    <div style="position:relative" class="stack s" ><div class="jline"></div>${GM.journey.map((j) => j.act ? `<div class="jact">${esc(j.act)}</div>` :
-      `<a class="jrow" href="${j.n === 0 ? "#chapter" : "#journey"}" ${j.n === 0 ? "" : `data-soon="1"`}><span class="dot ${j.n === 0 ? (isDone("exam") ? "d" : "c") : ""}">${j.n}</span><span style="flex:1;font-size:15px;${j.n === 0 ? "font-weight:600;color:var(--ink)" : ""}">${esc(j.t)}</span>${j.n === 0 ? `<span class="chip c">${done}/${PATH.length}</span>` : rankAt(j.n)}</a>`).join("")}</div></div>`;
-  $$("[data-soon]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); toast("Coming soon — finish Chapter 0 first!"); }));
+  $("#view").innerHTML = `<div class="stack"><div><div class="kick">Your journey · 17 stages</div><h1>From Shanghai to Frankfurt</h1>${Z("你的旅程 · 17 个阶段 · 从上海到法兰克福")}</div>
+    <div style="position:relative" class="stack s" ><div class="jline"></div>${GM.journey.map((j) => j.act ? `<div class="jact">${esc(j.act)}${Z(JZH[j.act])}</div>` :
+      `<a class="jrow" href="${j.n === 0 ? "#chapter" : "#journey"}" ${j.n === 0 ? "" : `data-soon="1"`}><span class="dot ${j.n === 0 ? (isDone("exam") ? "d" : "c") : ""}">${j.n}</span><span style="flex:1;font-size:15px;${j.n === 0 ? "font-weight:600;color:var(--ink)" : ""}">${esc(j.t)}${Z(JZH[j.n])}</span>${j.n === 0 ? `<span class="chip c">${done}/${PATH.length}</span>` : rankAt(j.n)}</a>`).join("")}</div></div>`;
+  $$("[data-soon]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); toast(S.zh ? "即将推出——先完成第 0 章！· Coming soon" : "Coming soon — finish Chapter 0 first!"); }));
 }
 const RANK_AT = { 2: "Visitor", 4: "Newcomer", 6: "Neighbour", 8: "Local", 10: "Insider", 12: "Ambassador", 16: "Global Mum" };
-const rankAt = (n) => (RANK_AT[n] ? `<span class="chip">${RANK_AT[n]}</span>` : "");
+const rankAt = (n) => (RANK_AT[n] ? `<span class="chip">${RANK_AT[n]}<span class="zh tr" style="display:inline"> · ${RANK_ZH_BY[RANK_AT[n]]}</span></span>` : "");
 
 // ---------- practice: flashcards & grammar gym ----------
 function viewPractice() {
   head({}); const due = dueCards().length, d = deck().length;
   const pts = M.filter((m) => isDone(m.id) || G.prog[m.id] >= 4);
-  $("#view").innerHTML = `<div class="stack"><h1>Practice</h1>
-    <a class="card stack s" href="#cards" style="text-decoration:none;color:var(--ink)"><div class="kick">Flashcards</div><h2>${due} to review</h2><p class="sub">${d} words and phrases in your deck. ${G.reviews} reviews so far.</p></a>
-    <a class="card stack s" href="#mistakes" style="text-decoration:none;color:var(--ink)"><div class="kick">Your mistakes</div><h2>${G.mistakes.length} to fix</h2><p class="sub">Exercises you got wrong come back here until you get them right.</p></a>
-    <div class="kick m">Grammar Gym · ${G.gym} exercises done</div>
-    ${pts.length ? `<a class="btn dark" href="#gym/mix">Mixed practice · 10 exercises</a>` : `<p class="sub">Grammar points appear here after the practice step of each mission.</p>`}
-    ${pts.map((m) => `<a class="steprow" href="#gym/${m.id}"><span class="num g" style="background:var(--pine-l);color:var(--pine-d)">${PATH.findIndex((s) => s.id === m.id) || "P"}</span><div style="flex:1"><b style="font-size:15px">${esc(m.gram.title)}</b><div class="sub" style="font-size:13px">10 random exercises${G.scores[m.id] ? " · first try " + G.scores[m.id] + "%" : ""}</div></div></a>`).join("")}</div>`;
+  $("#view").innerHTML = `<div class="stack"><div><h1>Practice</h1>${Z("练习")}</div>
+    <a class="card stack s" href="#cards" style="text-decoration:none;color:var(--ink)"><div class="kick">Flashcards</div><h2>${due} to review</h2>${Z(`单词卡 · ${due} 张待复习`)}<p class="sub">${d} words and phrases in your deck. ${G.reviews} reviews so far.</p>${Z(`卡组里有 ${d} 个单词和短语，已复习 ${G.reviews} 次。`)}</a>
+    <a class="card stack s" href="#mistakes" style="text-decoration:none;color:var(--ink)"><div class="kick">Your mistakes</div><h2>${G.mistakes.length} to fix</h2>${Z(`你的错题 · ${G.mistakes.length} 道待改正`)}<p class="sub">Exercises you got wrong come back here until you get them right.</p>${Z("做错的题会回到这里，直到你答对为止。")}</a>
+    <div><div class="kick m">Grammar Gym · ${G.gym} exercises done</div>${Z(`语法健身房 · 已完成 ${G.gym} 道练习`)}</div>
+    ${pts.length ? `<a class="btn dark" href="#gym/mix">Mixed practice · 10 exercises<span class="zh tr" style="display:inline"> · 混合练习</span></a>` : `<p class="sub">Grammar points appear here after the practice step of each mission.</p>${Z("完成每个任务的练习步骤后，语法点会出现在这里。")}`}
+    ${pts.map((m) => `<a class="steprow" href="#gym/${m.id}"><span class="num g" style="background:var(--pine-l);color:var(--pine-d)">${PATH.findIndex((s) => s.id === m.id) || "P"}</span><div style="flex:1"><b style="font-size:15px">${esc(m.gram.title)}</b>${Z(GZH[m.id])}<div class="sub" style="font-size:13px">10 random exercises<span class="zh tr" style="display:inline"> · 随机 10 道题</span>${G.scores[m.id] ? " · first try " + G.scores[m.id] + "%" : ""}</div></div></a>`).join("")}</div>`;
 }
 function viewGym(which) {
   head({ back: "#practice", title: "Grammar Gym" });
