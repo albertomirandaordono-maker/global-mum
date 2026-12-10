@@ -316,3 +316,12 @@ img.xstar{display:inline-block;vertical-align:-3px;margin-right:2px}
 img.bigstar{height:auto}
 .door.gift{outline:1.5px dashed rgba(255,255,255,.75);outline-offset:-6px}
 img.scene{mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 90%,transparent),linear-gradient(transparent,#000 15%,#000 82%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 90%,transparent),linear-gradient(transparent,#000 15%,#000 82%,transparent);mask-composite:intersect}
+/* special moment pop-up */
+.spop{position:fixed;inset:0;z-index:998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(52,48,63,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:spfade .25s ease-out;transition:opacity .3s}
+.spop.out{opacity:0}
+.spop img{width:min(82vw,360px);height:auto;filter:drop-shadow(0 10px 22px rgba(52,48,63,.35));animation:sppop .55s cubic-bezier(.2,1.6,.4,1) both,spwob 3s ease-in-out .6s infinite}
+.spop p{margin:0;color:#fff;font-size:13px;opacity:.85}
+@keyframes spfade{from{opacity:0}}
+@keyframes sppop{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:scale(1) rotate(-3deg);opacity:1}}
+@keyframes spwob{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(2deg) scale(1.02)}}
+@media (prefers-reduced-motion:reduce){.spop img{animation:none}}

@@ -178,6 +178,18 @@ function confetti() {
   for (let i = 0; i < 60; i++) { const p = document.createElement("i"); p.style.left = Math.random() * 100 + "%"; p.style.background = cols[i % 5]; p.style.animationDelay = Math.random() * 0.6 + "s"; p.style.transform = `rotate(${Math.random() * 360}deg)`; c.appendChild(p); }
   document.body.appendChild(c); setTimeout(() => c.remove(), 3400);
 }
+// "Special moment" sticker pop-up: big wins only, mission wins at most once a day
+function special(force) {
+  if (!force && G.special === ymd()) return;
+  G.special = ymd(); saveG();
+  setTimeout(() => {
+    const el = document.createElement("div"); el.className = "spop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Special moment");
+    el.innerHTML = `<img src="special.webp" alt="Special moment: Mamá, I love you!"><p>Tap to continue</p>`;
+    document.body.appendChild(el); confetti();
+    const close = () => { el.classList.add("out"); setTimeout(() => el.remove(), 300); };
+    el.onclick = close; setTimeout(close, 6000);
+  }, 700);
+}
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = (s) => String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/[.?!,]/g, "").replace(/\s+/g, " ").trim();
 const zhOn = () => S.zh;
@@ -432,7 +444,7 @@ function viewMission(id) {
   const complete = () => {
     if (!isDone(id)) {
       G.done[id] = ymd(); delete G.prog[id];
-      activity(100 + Math.round((G.scores[id] || 0) / 2)); confetti();
+      activity(100 + Math.round((G.scores[id] || 0) / 2)); confetti(); if ((G.scores[id] || 0) >= 90) special();
       toast(`Mission complete! +${100 + Math.round((G.scores[id] || 0) / 2)} XP · ${Object.keys(m.vocab).length} new flashcards`);
     } else { delete G.prog[id]; saveG(); }
     location.hash = "#today";
@@ -497,7 +509,7 @@ function viewBoss(id) {
   const finish = () => {
     const pct = Math.round((got / tot) * 100), win = pct >= 80;
     G.scores[id] = Math.max(G.scores[id] || 0, pct);
-    if (win && !isDone(id)) { G.done[id] = ymd(); earn("boss"); activity(300); confetti(); } else activity(win ? 40 : 20);
+    if (win && !isDone(id)) { G.done[id] = ymd(); earn("boss"); activity(300); confetti(); special(true); } else activity(win ? 40 : 20);
     $("#view").innerHTML = `<div class="stack center"><div class="kick">${win ? "Boss defeated!" : "So close!"}</div><div class="score">${pct}%</div><p class="sub">${got} of ${tot} correct. ${win ? "+300 XP — and an Advent door is waiting for you." : "You need 80% to win. Have a look at the Grammar Gym and try again — the questions change every time."}</p>
       <a class="btn" href="${win ? "#today" : "#boss/" + id}" id="again">${win ? "Back to Today" : "Try again"}</a></div>`;
     if (!win) $("#again").onclick = (e) => { e.preventDefault(); viewBoss(id); };
@@ -516,7 +528,7 @@ function viewExam() {
     runQuiz($("#qz"), shuffle(list), { onDone: (r, n) => {
       const pct = Math.round((r / n) * 100), win = pct >= 80;
       G.scores.exam = Math.max(G.scores.exam || 0, pct);
-      if (win && !isDone("exam")) { G.done.exam = ymd(); earn("ch0"); activity(200); confetti(); } else activity(20);
+      if (win && !isDone("exam")) { G.done.exam = ymd(); earn("ch0"); activity(200); confetti(); special(true); } else activity(20);
       if (pct === 100) earn("tiger");
       $("#view").innerHTML = `<div class="stack center"><div class="kick">${win ? "Chapter 0 complete!" : "Not yet"}</div><div class="score">${pct}%</div><p class="sub">${win ? "You won the Christmas fridge magnet! 🎄" : "You need 80%. Every attempt has new questions."}</p><a class="btn" href="${win ? "#fridge" : "#exam"}" id="ag">${win ? "See your fridge" : "Try again"}</a></div>`;
       if (!win) $("#ag").onclick = (e) => { e.preventDefault(); viewExam(); };
