@@ -610,11 +610,56 @@ function doorState(n) {
 let advSel = null;
 // ---------- Christmas decorations (cartoon, pastel) ----------
 const BULBS = ["#F2A7B8", "#9ED8BF", "#FFD84D", "#AFD8F0", "#CDB4E8"];
-const GARLAND = `<img class="garland" src="xmas/garland.webp" alt="" aria-hidden="true">`;
+const GARLAND = (() => {
+  const C = [["#F2727A", "#B5434C", "#FFD0D2"], ["#7ED39A", "#3E8F5C", "#D6F5E0"], ["#FFD45C", "#C29420", "#FFF3C8"], ["#72B8EE", "#3A78AE", "#D6ECFC"], ["#F39AD0", "#B2588F", "#FDDDF0"]];
+  const defs = C.map((c, k) => `<radialGradient id="gb${k}" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="${c[2]}"/><stop offset=".55" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient>`).join("");
+  let wire = "M-4 5", bulbs = "";
+  for (let i = 0; i < 9; i++) {
+    const x = 20 + i * 40, y = i % 2 ? 11 : 8, px = i ? x - 40 : -4;
+    wire += ` Q${(px + x) / 2} ${y + 9} ${x} ${y}`;
+    const c = C[i % 5], k = i % 5;
+    bulbs += `<g class="bulb" style="animation-delay:${(i % 3) * 0.5}s"><ellipse cx="${x}" cy="${y + 16}" rx="10" ry="12" fill="${c[0]}" opacity=".28" filter="url(#gglow)"/><rect x="${x - 3.6}" y="${y - 1}" width="7.2" height="6.5" rx="1.6" fill="#D9B65E" stroke="#8C6B2B" stroke-width="1.1"/><path d="M${x - 3.6} ${y + 1.6}h7.2M${x - 3.6} ${y + 3.6}h7.2" stroke="#8C6B2B" stroke-width=".7"/><path d="M${x - 3.4} ${y + 5.4} C${x - 9} ${y + 9} ${x - 8} ${y + 22} ${x} ${y + 25} C${x + 8} ${y + 22} ${x + 9} ${y + 9} ${x + 3.4} ${y + 5.4} Z" fill="url(#gb${k})" stroke="${c[1]}" stroke-width="1.3"/><ellipse cx="${x - 2.6}" cy="${y + 11}" rx="1.5" ry="3.2" fill="#fff" opacity=".85" transform="rotate(18 ${x - 2.6} ${y + 11})"/><circle cx="${x + 2.2}" cy="${y + 19}" r=".9" fill="#fff" opacity=".6"/></g>`;
+  }
+  wire += " Q378 18 384 6";
+  return `<svg class="garland" viewBox="0 0 360 44" aria-hidden="true"><defs>${defs}<filter id="gglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter></defs><path d="${wire}" fill="none" stroke="#3F5E4A" stroke-width="1.7" stroke-linecap="round"/><path d="${wire}" fill="none" stroke="#7FA38A" stroke-width=".6" stroke-dasharray="2 3" transform="translate(0 .6)"/>${bulbs}</svg>`;
+})();
 const TREE = (w = 64) => `<img class="xtree" src="xmas/tree.webp" width="${w}" alt="" aria-hidden="true">`;
 const BOW = `<img class="bow" src="xmas/bow.webp" alt="" aria-hidden="true">`;
 const STAR_OPEN = `<img class="xstar" src="xmas/star.webp" width="22" height="21" alt="" aria-hidden="true">`;
-const SCENE = `<img class="scene" src="xmas/scene.webp" alt="" aria-hidden="true">`;
+const SCENE = `<svg class="scene" viewBox="0 0 360 112" aria-hidden="true">
+<defs><linearGradient id="snowg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E6EFF8"/></linearGradient><radialGradient id="smg" cx="40%" cy="35%" r="70%"><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#DCE8F4"/></radialGradient></defs>
+<g fill="#fff" opacity=".9"><circle cx="70" cy="14" r="1.6"/><circle cx="128" cy="30" r="1.3"/><circle cx="160" cy="10" r="1.8"/><circle cx="252" cy="20" r="1.4"/><circle cx="340" cy="26" r="1.6"/><circle cx="14" cy="34" r="1.2"/></g>
+<g stroke="#C5D6E8" stroke-width="1.1" stroke-linecap="round"><path d="M110 14v8M106 18h8M107.2 15.2l5.6 5.6M112.8 15.2l-5.6 5.6"/><path d="M276 40v7M272.5 43.5h7M273.5 41l5 5M278.5 41l-5 5"/><path d="M236 8v6M233 11h6"/></g>
+<path d="M-2 80 Q50 68 112 76 Q182 86 244 74 Q304 64 362 74 V112 H-2 Z" fill="#EEF4FB" stroke="#C9D8E8" stroke-width="1.2"/>
+<g transform="translate(40 0)"><rect x="-4.5" y="80" width="9" height="11" rx="1.5" fill="#9A6A43" stroke="#5C3F2A" stroke-width="1.3"/>
+<path d="M-23 84 L0 54 L23 84 Z" fill="#3F9E6E" stroke="#286A48" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M-24 84 Q-18 78 -12 82 Q-6 77 0 82 Q6 77 12 82 Q18 78 24 84 Q12 88 0 86 Q-12 88 -24 84 Z" fill="#fff" stroke="#C9D8E8" stroke-width="1"/>
+<path d="M-18 66 L0 38 L18 66 Z" fill="#46AA77" stroke="#286A48" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M-19 66 Q-13 60 -7 64 Q-1 59 5 64 Q11 60 19 66 Q8 70 0 68 Q-10 70 -19 66 Z" fill="#fff" stroke="#C9D8E8" stroke-width="1"/>
+<path d="M-13 49 L0 24 L13 49 Z" fill="#4FB47F" stroke="#286A48" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M-14 49 Q-8 43 -2 47 Q4 42 14 49 Q4 53 -14 49 Z" fill="#fff" stroke="#C9D8E8" stroke-width="1"/>
+<path d="M-6 30 Q0 21 6 30 Q0 27 -6 30 Z" fill="#fff" stroke="#C9D8E8" stroke-width=".9"/></g>
+<g transform="translate(78 66)"><rect x="0" y="6" width="22" height="17" rx="2" fill="#E8605E" stroke="#9E3A3A" stroke-width="1.3"/><rect x="-1.2" y="3" width="24.4" height="5" rx="1.5" fill="#F07B78" stroke="#9E3A3A" stroke-width="1.3"/><rect x="9" y="3" width="4" height="20" fill="#5DBB7E" stroke="#3E8A5A" stroke-width=".8"/><path d="M11 3 C4 -5 1 2 11 3 C21 -5 18 2 11 3 Z" fill="#6FCB8E" stroke="#3E8A5A" stroke-width="1.1"/>
+<rect x="26" y="11" width="16" height="12" rx="1.8" fill="#6CC3C0" stroke="#3D8B88" stroke-width="1.3"/><rect x="25" y="9" width="18" height="4" rx="1.3" fill="#82D1CE" stroke="#3D8B88" stroke-width="1.2"/><rect x="32.5" y="9" width="3" height="14" fill="#FFD45C" stroke="#C29420" stroke-width=".7"/><path d="M34 9 C29 3 27 8 34 9 C41 3 39 8 34 9 Z" fill="#FFD45C" stroke="#C29420" stroke-width="1"/></g>
+<g transform="translate(202 0)"><rect x="11" y="30" width="9" height="18" rx="1" fill="#B86B4B" stroke="#6E3E28" stroke-width="1.3"/><rect x="9.5" y="27" width="12" height="5" rx="2.4" fill="#fff" stroke="#C9D8E8" stroke-width="1"/>
+<rect x="-24" y="56" width="48" height="32" rx="1.5" fill="#C98A55" stroke="#7A4E2C" stroke-width="1.4"/>
+<path d="M-30 58 L0 30 L30 58 Z" fill="#B5763F" stroke="#7A4E2C" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M-32 59 L0 28 L32 59 Q27 65 22 60 Q17 66 11 60 Q5 66 0 60 Q-5 66 -11 60 Q-17 66 -22 60 Q-27 65 -32 59 Z" fill="#fff" stroke="#C9D8E8" stroke-width="1.1" stroke-linejoin="round"/>
+<circle cx="0" cy="47" r="4.6" fill="#FFE29A" stroke="#7A4E2C" stroke-width="1.2"/><path d="M0 42.6v8.8M-4.4 47h8.8" stroke="#fff" stroke-width="1.1"/>
+<path d="M-7 88 V76 Q0 67 7 76 V88 Z" fill="#8A4F2B" stroke="#5C3420" stroke-width="1.3"/><circle cx="4" cy="81" r="1" fill="#FFD45C"/><path d="M-7 76 Q0 67 7 76" fill="none" stroke="#fff" stroke-width="1.4" stroke-dasharray="1.6 1.6"/>
+<rect x="-20" y="66" width="10" height="10" rx="2" fill="#FFE29A" stroke="#7A4E2C" stroke-width="1.2"/><path d="M-15 66v10M-20 71h10" stroke="#fff" stroke-width="1"/>
+<rect x="10" y="66" width="10" height="10" rx="2" fill="#FFE29A" stroke="#7A4E2C" stroke-width="1.2"/><path d="M15 66v10M10 71h10" stroke="#fff" stroke-width="1"/>
+<circle cx="-18" cy="83" r="1.5" fill="#F39AD0"/><circle cx="18" cy="83" r="1.5" fill="#7ED39A"/><circle cx="-12" cy="61.5" r="1.3" fill="#E8605E"/><circle cx="12" cy="61.5" r="1.3" fill="#7ED39A"/>
+<path d="M-26 88 Q0 92 26 88" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
+<g transform="translate(306 0)"><path d="M-13 74 L-28 62 M-23 66 L-27 58 M13 74 L28 61 M23 65 L29 58" stroke="#7A5232" stroke-width="2" stroke-linecap="round"/>
+<circle cx="0" cy="84" r="16" fill="url(#smg)" stroke="#AFC3D8" stroke-width="1.5"/><circle cx="0" cy="60" r="11.5" fill="url(#smg)" stroke="#AFC3D8" stroke-width="1.5"/>
+<circle cx="0" cy="78" r="1.8" fill="#2F2B36"/><circle cx="0" cy="86" r="1.8" fill="#2F2B36"/><circle cx="0" cy="94" r="1.8" fill="#2F2B36"/>
+<path d="M-11 68 Q0 74 11 68 L11 72 Q0 78 -11 72 Z" fill="#E8605E" stroke="#9E3A3A" stroke-width="1.1"/><path d="M5 72 L8 86 L13 84 L10 71 Z" fill="#E8605E" stroke="#9E3A3A" stroke-width="1.1"/><path d="M-6 70.5v3M-1 71.8v3M4 71.3v3M8.2 76l3.6-1M9.2 80.5l3.4-1" stroke="#fff" stroke-width="1.1"/>
+<circle cx="-4" cy="58" r="1.5" fill="#2F2B36"/><circle cx="4" cy="58" r="1.5" fill="#2F2B36"/><path d="M0 61 L11 63.5 L0 64.2 Z" fill="#F59A3C" stroke="#C0661E" stroke-width=".8" stroke-linejoin="round"/><circle cx="-7" cy="62" r="2" fill="#F7A9B8" opacity=".7"/><circle cx="6.5" cy="65.5" r="2" fill="#F7A9B8" opacity=".5"/>
+<path d="M-4 66.4 Q0 68.4 4 66.4" fill="none" stroke="#2F2B36" stroke-width="1" stroke-linecap="round"/>
+<ellipse cx="0" cy="49.5" rx="14" ry="3.2" fill="#2F2B36"/><rect x="-8.5" y="32" width="17" height="17.5" rx="2" fill="#2F2B36"/><rect x="-8.5" y="43" width="17" height="4" fill="#E8605E"/><path d="M5 43 q4 -5 7 -1 q-4 2 -7 1 Z" fill="#4FB47F"/><circle cx="5" cy="43" r="1.6" fill="#E8605E" stroke="#9E3A3A" stroke-width=".6"/></g>
+<path d="M-2 101 Q70 95 140 100 Q220 106 290 99 Q330 95 362 99 V112 H-2 Z" fill="url(#snowg)" stroke="#C9D8E8" stroke-width="1.2"/>
+<g fill="#fff" stroke="#D5E2EE" stroke-width=".8"><ellipse cx="60" cy="105" rx="9" ry="2.2"/><ellipse cx="250" cy="106" rx="11" ry="2.4"/></g></svg>`;
 const HOLLY = `<img src="xmas/holly.webp" width="40" alt="" aria-hidden="true">`;
 const FIGS = `<img class="figs" src="xmas/nativity.webp" alt="The Nativity: baby Jesus in the manger with Mary and Joseph, the star of Bethlehem, and the Three Kings bringing gifts">`;
 const BIGSTAR = `<img class="bigstar" src="xmas/bigstar.webp" width="64" alt="" aria-hidden="true">`;
