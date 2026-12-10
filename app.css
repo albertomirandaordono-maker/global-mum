@@ -301,3 +301,7 @@ input#skey{font:15px Inter,sans-serif;padding:12px;border:1.5px solid var(--line
 @keyframes aifill{to{width:100%}}
 @keyframes aiin{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.snow{display:none}}
+/* Mei avatar images */
+.meiimg{display:block;width:100%;height:100%;object-fit:contain}
+.st .ic.mei .meiimg{width:56px;height:56px;filter:drop-shadow(0 2px 0 rgba(52,48,63,.12))}
+.rkic .mei .meiimg{width:58px;height:58px}
