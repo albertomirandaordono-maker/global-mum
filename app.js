@@ -752,11 +752,30 @@ function viewSettings() {
   $("#impb").onclick = () => { try { const d = JSON.parse(decodeURIComponent(escape(atob($("#imp").value.trim())))); if (typeof d.xp !== "number") throw 0; if (!confirm("Replace the progress on this phone with the backup?")) return; Object.assign(G, d); saveG(); toast("Progress restored"); location.hash = "#today"; } catch { toast("That code doesn’t look right"); } };
 }
 
+// ---------- advent intro (2 s snow transition) ----------
+const INTRO_IMG = new Image(); INTRO_IMG.src = "advent-intro.jpg";
+function adventIntro() {
+  document.querySelector(".aintro")?.remove();
+  const flakes = Array.from({ length: 46 }, () => {
+    const sz = 3 + Math.random() * 6, x = Math.random() * 100, d = 1.6 + Math.random() * 1.8, del = -Math.random() * 2.2, sw = (Math.random() * 30 - 15).toFixed(0);
+    return `<i style="left:${x.toFixed(1)}%;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;animation-duration:${d.toFixed(2)}s;animation-delay:${del.toFixed(2)}s;--sw:${sw}px;opacity:${(.55 + Math.random() * .45).toFixed(2)}"></i>`;
+  }).join("");
+  const el = document.createElement("div");
+  el.className = "aintro"; el.setAttribute("aria-label", "Opening your calendar");
+  el.innerHTML = `<div class="aibox"><img src="advent-intro.jpg" alt=""><div class="aibar"><b></b></div></div><div class="snow">${flakes}</div>`;
+  document.body.appendChild(el);
+  let gone = false;
+  const close = () => { if (gone) return; gone = true; el.classList.add("out"); setTimeout(() => el.remove(), 450); };
+  el.addEventListener("click", close);
+  setTimeout(close, 2000);
+}
+
 // ---------- router ----------
 function route() {
   TTS.stop(); closeSheet(); head.onzh = null;
   const [name, arg] = location.hash.replace(/^#/, "").split("/");
-  ROUTE = name || "today";
+  const prev = ROUTE; ROUTE = name || "today";
+  if (ROUTE === "advent" && prev !== "advent") adventIntro();
   const V = { today: viewToday, journey: viewJourney, chapter: viewChapter, m: () => viewMission(arg), boss: () => viewBoss(arg), exam: viewExam, practice: viewPractice, gym: () => viewGym(arg), mistakes: () => viewGym("mistakes"), cards: viewCards, advent: () => { viewAdvent(); }, fridge: viewFridge, settings: viewSettings, coach: viewCoach };
   (V[ROUTE] || viewToday)(); tabs(); window.scrollTo(0, 0); navMax();
 }

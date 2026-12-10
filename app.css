@@ -287,3 +287,17 @@ nav.tabs a{font-size:12px;font-weight:700}
 .cw{background:var(--bg);border-radius:12px;padding:10px 12px}
 .cw p{margin:4px 0 0;font-size:14.5px;line-height:1.5;white-space:pre-line}
 input#skey{font:15px Inter,sans-serif;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+
+/* advent intro */
+.aintro{position:fixed;inset:0;z-index:999;background:#4B3F7A;overflow:hidden;animation:aiin .25s ease-out;transition:opacity .45s ease}
+.aintro.out{opacity:0;pointer-events:none}
+.aibox{position:absolute;left:50%;bottom:0;transform:translateX(-50%);aspect-ratio:672/1454;width:max(100vw,calc(100dvh * 672 / 1454))}
+.aibox img{display:block;width:100%;height:100%}
+.aibar{position:absolute;left:25.6%;right:25.6%;top:92.05%;height:2%;border-radius:99px;background:#6E5577;border:2px solid #fff;box-shadow:0 2px 6px rgba(60,40,80,.25);overflow:hidden}
+.aibar b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#F2A7B8,#F7C3CF 70%,#fff);animation:aifill 1.9s cubic-bezier(.4,.1,.3,1) forwards}
+.snow{position:absolute;inset:0;pointer-events:none}
+.snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(255,255,255,.8);animation:aifall linear infinite}
+@keyframes aifall{from{transform:translate(0,-12px)}to{transform:translate(var(--sw),105vh)}}
+@keyframes aifill{to{width:100%}}
+@keyframes aiin{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.snow{display:none}}
