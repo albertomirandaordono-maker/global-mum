@@ -8,7 +8,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem("gm." + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("gm." + k, JSON.stringify(v)); } catch {} }
 };
-const S = Object.assign({ zh: false, voiceA: "", voiceB: "", rate: 0.95 }, store.get("settings", {}));
+const S = Object.assign({ zh: false, voiceA: "", voiceB: "", voiceM: "", voiceF2: "", rate: 0.95 }, store.get("settings", {}));
 const saveS = () => store.set("settings", S);
 const G = Object.assign({ xp: 0, streak: 0, best: 0, last: "", freezes: 0, days: {}, done: {}, scores: {}, prog: {}, cards: {}, reviews: 0, gym: 0, mistakes: [], doors: {}, card22: "", turns: {}, ach: {}, look: {} }, store.get("game", {}));
 const saveG = () => store.set("game", G);
@@ -50,37 +50,71 @@ const nextStep = () => PATH.find((s) => !isDone(s.id)) || null;
 const hrefOf = (s) => s.kind === "m" ? "#m/" + s.id : s.kind === "b" ? "#boss/" + s.id : "#exam";
 
 // ---------- speech ----------
+// ---------- voices (iPhone / Apple text-to-speech) ----------
+const FEMALE = /samantha|ava|allison|susan|zoe|nicky|joelle|noelle|karen|moira|tessa|serena|kate|stephanie|martha|catherine|fiona|veena|isha|victoria|siri.*(female|voice 2|voice 4)/i;
+const MALE = /daniel|tom|evan|nathan|aaron|arthur|oliver|gordon|lee|rishi|alex|malcolm|jamie|siri.*(male|voice 1|voice 3)/i;
+const NOVELTY = /eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|bells|boing|bubbles|cellos|wobble|jester|organ|superstar|trinoids|whisper|zarvox|bahh|albert|fred|junior|ralph|kathy|good news|bad news/i;
+const ACCENT = { GB: "UK", US: "US", AU: "Australia", IE: "Ireland", IN: "India", ZA: "South Africa", NZ: "New Zealand", SG: "Singapore", DE: "Germany", AT: "Austria", CH: "Switzerland" };
+const vQual = (v) => (/premium/i.test(v.name + v.voiceURI) ? 2 : /enhanced/i.test(v.name + v.voiceURI) ? 1 : 0);
+const vGender = (v) => (FEMALE.test(v.name) ? "f" : MALE.test(v.name) ? "m" : "");
+const vLabel = (v) => `${v.name.replace(/\s*\((premium|enhanced|english.*)\)/ig, "")} · ${ACCENT[(v.lang.split(/[-_]/)[1] || "").toUpperCase()] || v.lang}${vQual(v) === 2 ? " · Premium ★★" : vQual(v) === 1 ? " · Enhanced ★" : ""}`;
+const CAST = { Mei: "A", Pablo: "M", Carmen: "F2", Lin: "F2" };
+const PITCH = { Lin: 0.94, Carmen: 1.06 };
 const TTS = {
   voices: [], de: null, token: 0,
   load() {
     if (!("speechSynthesis" in window)) return;
     const all = speechSynthesis.getVoices();
-    const score = (v) => (/premium/i.test(v.name + v.voiceURI) ? 30 : /enhanced/i.test(v.name + v.voiceURI) ? 20 : 0) + (/^en[-_]GB/i.test(v.lang) ? 5 : 0) + (/samantha|daniel|serena|kate|karen|moira|ava|evan|zoe/i.test(v.name) ? 3 : 0) - (/eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|bells|boing|bubbles|cellos|wobble|jester|organ|superstar|trinoids|whisper|zarvox|bahh|albert|fred|junior|ralph|kathy/i.test(v.name) ? 50 : 0);
-    this.voices = all.filter((v) => /^en[-_]/i.test(v.lang)).sort((a, b) => score(b) - score(a));
-    this.de = all.find((v) => /^de[-_]/i.test(v.lang) && /anna|helena|petra|markus|enhanced|premium/i.test(v.name)) || all.find((v) => /^de[-_]/i.test(v.lang)) || null;
+    const score = (v) => vQual(v) * 30 + (/^en[-_](GB|US)/i.test(v.lang) ? 5 : /^en[-_](IE|AU)/i.test(v.lang) ? 3 : 0) + (v.localService ? 1 : 0) - (NOVELTY.test(v.name) ? 100 : 0);
+    this.voices = all.filter((v) => /^en[-_]/i.test(v.lang) && !NOVELTY.test(v.name)).sort((a, b) => score(b) - score(a));
+    const de = all.filter((v) => /^de[-_]/i.test(v.lang) && !NOVELTY.test(v.name)).sort((a, b) => vQual(b) - vQual(a) + (/anna|helena|petra|markus/i.test(b.name) ? 1 : 0) - (/anna|helena|petra|markus/i.test(a.name) ? 1 : 0));
+    this.de = de[0] || null;
   },
+  // Best voice for a role: A = Mei & stories (female), M = men (Pablo), F2 = other women (Carmen, Lin)
+  auto(role) {
+    const V = this.voices; if (!V.length) return null;
+    const fem = V.filter((v) => vGender(v) === "f"), mal = V.filter((v) => vGender(v) === "m");
+    if (role === "M") return mal[0] || V.find((v) => v !== this.role("A")) || V[0];
+    if (role === "F2") { const a = this.role("A"); return fem.find((v) => v !== a && v.lang !== a.lang) || fem.find((v) => v !== a) || V.find((v) => v !== a) || V[0]; }
+    return fem[0] || V[0];
+  },
+  role(role) { const name = role === "M" ? S.voiceM : role === "F2" ? S.voiceF2 : S.voiceA; return this.voices.find((v) => v.name === name) || this.auto(role); },
   pick(name, i) { return this.voices.find((v) => v.name === name) || this.voices[i] || this.voices[0] || null; },
   stop() { this.token++; try { speechSynthesis.cancel(); } catch {} },
+  // iOS cuts long utterances: read sentence by sentence, with short pauses between sentences and longer ones between paragraphs
+  chunks(text) {
+    const parts = (text.match(/[^.!?…]+[.!?…]+["”’)]*\s*|[^.!?…]+$/g) || [text]).map((t) => t.trim()).filter(Boolean), out = [];
+    // keep "Mr. Smith", "a.m." or "No. 5" together with what follows
+    parts.forEach((t) => { const prev = out[out.length - 1]; if (prev && /(\b(Mr|Mrs|Ms|Dr|St|No|vs|etc|approx|[a-z])\.|\d\.)$/i.test(prev)) out[out.length - 1] = prev + " " + t; else out.push(t); });
+    return out;
+  },
   play(items, onItem, onEnd) {
     if (!("speechSynthesis" in window)) { toast("This browser can’t read aloud."); return; }
     if (!this.voices.length) this.load();
-    this.stop(); const tk = this.token; let i = 0;
+    this.stop(); const tk = this.token;
+    const q = []; items.forEach((it, k) => this.chunks(it.text).forEach((t, j, arr) => q.push({ ...it, text: t, k, last: j === arr.length - 1 })));
+    let i = 0, shown = -1;
     const next = () => {
       if (tk !== this.token) return;
-      if (i >= items.length) { onEnd && onEnd(); return; }
-      const it = items[i]; onItem && onItem(i);
+      if (i >= q.length) { onEnd && onEnd(); return; }
+      const it = q[i]; if (it.k !== shown) { shown = it.k; onItem && onItem(it.k); }
       const u = new SpeechSynthesisUtterance(it.text);
-      const v = it.v === "de" ? this.de : it.v === "B" ? this.pick(S.voiceB, 1) : this.pick(S.voiceA, 0);
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = it.v === "de" ? "de-DE" : "en-GB";
-      u.rate = S.rate * (it.slow ? 0.85 : 1);
-      u.onend = () => { i++; setTimeout(next, 250); }; u.onerror = u.onend;
+      const role = it.v === "B" ? "M" : it.v || "A";
+      const v = role === "de" ? this.de : this.role(role);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = role === "de" ? "de-DE" : "en-GB";
+      u.rate = S.rate * (it.slow ? 0.85 : 1); u.pitch = it.pitch || 1;
+      u.onend = () => { i++; setTimeout(next, it.last ? 550 : 140); }; u.onerror = u.onend;
+      try { speechSynthesis.resume(); } catch {}
       speechSynthesis.speak(u);
     };
     next();
   }
 };
 if ("speechSynthesis" in window) { TTS.load(); speechSynthesis.onvoiceschanged = () => TTS.load(); }
-const clean = (s) => s.replace(/\[[wpg]:([^\]|]+)(\|[^\]]*)?\]/g, "$1").replace(/[㐀-鿿]+/g, "").replace(/\s+([,.?!])/g, "$1");
+// Read-aloud fixes: markers out, Chinese out, symbols the voices read badly spelled out
+const clean = (s) => s.replace(/\[[wpg]:([^\]|]+)(\|[^\]]*)?\]/g, "$1").replace(/[㐀-鿿]+/g, "")
+  .replace(/\b([ap])\.m\./gi, "$1m").replace(/×\s*(\d)/g, " times $1").replace(/\bSt\. (?=[A-Z])/g, "Saint ").replace(/&/g, " and ").replace(/\be\.g\./g, "for example").replace(/\bi\.e\./g, "that is")
+  .replace(/€\s?(\d+(?:[.,]\d+)?)/g, "$1 euros").replace(/(\d)\s?km\b/g, "$1 kilometres").replace(/[–—]/g, ", ").replace(/\s+([,.?!])/g, "$1").replace(/\s{2,}/g, " ");
 const say = (text, v) => TTS.play([{ text: clean(text), v }]);
 const SPK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>`;
 const PLAY = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`;
@@ -406,7 +440,7 @@ function viewBoss(id) {
     const bubble = (who, text, zh) => `<div style="display:flex;flex-direction:column;align-items:${who === "Mei" ? "flex-end" : "flex-start"}"><span class="sub" style="font-size:11px">${esc(NAMES[who])}</span><div style="max-width:85%;background:${who === "Mei" ? "var(--pine)" : "#fff"};color:var(--ink);border-radius:16px;padding:10px 12px;font-size:15px;line-height:1.45">${esc(text)}${zh ? `<div class="zh tr" style="font-size:13px;opacity:.8;margin-top:4px">${esc(zh)}</div>` : ""}</div></div>`;
     const step = () => {
       const L = b.call[k]; if (!L) { $("#turn").innerHTML = `<div class="fb ok">Call finished · ${a}/${n} best answers</div><button class="btn" id="nr" style="margin-top:10px">Next round</button>`; $("#nr").onclick = () => next(a, n); return; }
-      if (L.who !== "Mei") { $("#chat").insertAdjacentHTML("beforeend", bubble(L.who, L.en, L.zh)); TTS.play([{ text: clean(L.en), v: "B" }], null, () => {}); k++; $("#turn").innerHTML = `<button class="btn dark" id="cont">Continue</button>`; $("#cont").onclick = step; $("#turn").scrollIntoView({ block: "end", behavior: "smooth" }); return; }
+      if (L.who !== "Mei") { $("#chat").insertAdjacentHTML("beforeend", bubble(L.who, L.en, L.zh)); TTS.play([{ text: clean(L.en), v: CAST[L.who] || "M", pitch: PITCH[L.who] }], null, () => {}); k++; $("#turn").innerHTML = `<button class="btn dark" id="cont">Continue</button>`; $("#cont").onclick = step; $("#turn").scrollIntoView({ block: "end", behavior: "smooth" }); return; }
       $("#turn").innerHTML = `<div class="kick">Your turn — choose the best answer</div><div class="stack s" style="margin-top:8px">${L.o.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div><div id="cfb"></div>`;
       $("#turn").scrollIntoView({ block: "end", behavior: "smooth" });
       $$("#turn .opt").forEach((btn) => (btn.onclick = () => {
@@ -575,16 +609,23 @@ function viewFridge() {
 // ---------- settings ----------
 function viewSettings() {
   head({ back: "#today", title: "Settings" }); TTS.load();
-  const opts = (sel) => TTS.voices.map((v) => `<option ${v.name === sel ? "selected" : ""}>${esc(v.name)}</option>`).join("");
+  const V = TTS.voices, best = V.length ? Math.max(...V.map(vQual)) : 0;
+  const opts = (role) => { const cur = TTS.role(role); return [[2, "Premium ★★"], [1, "Enhanced ★"], [0, "Standard"]].map(([q, lab]) => { const g = V.filter((v) => vQual(v) === q); return g.length ? `<optgroup label="${lab}">${g.map((v) => `<option value="${esc(v.name)}" ${cur && v.name === cur.name ? "selected" : ""}>${esc(vLabel(v))}</option>`).join("")}</optgroup>` : ""; }).join(""); };
+  const ROLES = [["A", "Mei & the stories", "Mei 和故事", "Hi, I’m Mei. Today Nico put his boots by the door, and Bao is finally asleep."], ["M", "Pablo & other men", "Pablo 和其他男性", "Hola! I’m Pablo. Don’t worry, I’ll build the cupboard tonight."], ["F2", "Carmen, Lin & other women", "Carmen、Lin 和其他女性", "Merry Christmas, darling! Are the children eating well?"]];
   $("#view").innerHTML = `<div class="stack"><h1>Settings</h1>
-    <div class="card stack s"><div class="kick">Voices</div><p class="sub">The app reads English aloud with your iPhone’s voices. ${TTS.voices.length} English voices found. For a more natural sound: iPhone Settings → Accessibility → Spoken Content → Voices → English → download an “Enhanced” or “Premium” voice.</p>
-      ${TTS.voices.length ? `<label class="f" for="va">Main voice (texts, Mei)</label><select id="va">${opts(TTS.pick(S.voiceA, 0).name)}</select><label class="f" for="vb">Second voice (other people)</label><select id="vb">${opts(TTS.pick(S.voiceB, 1).name)}</select>` : ""}
+    <div class="card stack s"><div class="kick">Voices</div>${Z("声音")}
+      <p class="sub">${V.length} English voices found on this phone${best === 2 ? " · Premium voices ready ★★" : best === 1 ? " · Enhanced voices ready ★" : ""}.</p>
+      ${best < 2 ? `<div class="trap stack s" style="padding:14px"><b>Make the voices sound natural (5 minutes, free)</b>${Z("让声音更自然（5 分钟，免费）")}
+        <ol style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.55"><li>Open iPhone <b>Settings → Accessibility → Read & Speak</b> (on older iPhones: <b>Spoken Content</b>).</li><li>Tap <b>Voices → English</b>.</li><li>Download <b>Ava (Premium)</b> or <b>Zoe (Premium)</b> for Mei, and <b>Evan (Enhanced)</b> or <b>Nathan (Enhanced)</b> for Pablo. A UK voice like <b>Serena (Premium)</b> is lovely for the other women.</li><li>For German words: <b>Voices → German → Anna (Enhanced)</b>.</li><li>Close Global Mum completely and open it again: the new voices are picked automatically.</li></ol>
+        ${Z("打开 iPhone 设置 → 辅助功能 → 朗读与讲话（旧版本：朗读内容）→ 声音 → 英语，下载 Ava 或 Zoe（高级）给 Mei，Evan 或 Nathan（增强）给 Pablo。德语选 Anna（增强）。然后完全关闭并重新打开 Global Mum。")}</div>` : ""}
+      ${V.length ? ROLES.map(([r, lab, zh, line]) => `<div class="stack s" style="gap:6px"><label class="f" for="v${r}">${lab}<span class="zh tr" style="display:inline"> · ${zh}</span></label><div class="row" style="gap:8px"><select id="v${r}" data-role="${r}" style="flex:1;min-width:0">${opts(r)}</select><button class="speak" data-say="${esc(line)}" data-v="${r}" aria-label="Test this voice">${SPK}</button></div></div>`).join("") : `<p class="sub">No voices yet: wait a second and open Settings again.</p>`}
+      <p class="sub" style="font-size:13px">German words use: <b>${TTS.de ? esc(vLabel(TTS.de)) : "no German voice on this phone"}</b></p>
       <label class="f">Speed</label><div class="row wrapr">${[0.8, 0.9, 0.95, 1, 1.1].map((r) => `<button class="tok ${S.rate === r ? "ok" : ""}" data-r="${r}">${r}×</button>`).join("")}</div>
       <button class="btn ghost" data-say="Hello Chloe! Welcome to Global Mum. Let's learn some English together." data-v="A">${SPK} Test the voice</button></div>
     <div class="card stack s"><div class="kick">Backup</div><p class="sub">Your progress lives only on this phone. Copy the backup code and keep it somewhere safe (for example, send it to yourself).</p>
       <button class="btn ghost" id="exp">Copy backup code</button><textarea id="imp" placeholder="Paste a backup code here to restore it"></textarea><button class="btn ghost" id="impb">Restore from code</button></div>
     <p class="sub center">Global Mum · made with love for Chloe</p></div>`;
-  const va = $("#va"); if (va) { va.onchange = () => { S.voiceA = va.value; saveS(); }; $("#vb").onchange = () => { S.voiceB = $("#vb").value; saveS(); }; }
+  $$("[data-role]").forEach((sel) => (sel.onchange = () => { S[{ A: "voiceA", M: "voiceM", F2: "voiceF2" }[sel.dataset.role]] = sel.value; saveS(); const b = sel.parentNode.querySelector("[data-say]"); if (b) say(b.dataset.say, sel.dataset.role); }));
   $$("[data-r]").forEach((b) => (b.onclick = () => { S.rate = +b.dataset.r; saveS(); viewSettings(); }));
   $("#exp").onclick = async () => { const code = btoa(unescape(encodeURIComponent(JSON.stringify(G)))); try { await navigator.clipboard.writeText(code); toast("Backup code copied"); } catch { $("#imp").value = code; toast("Copy the code from the box below"); } };
   $("#impb").onclick = () => { try { const d = JSON.parse(decodeURIComponent(escape(atob($("#imp").value.trim())))); if (typeof d.xp !== "number") throw 0; if (!confirm("Replace the progress on this phone with the backup?")) return; Object.assign(G, d); saveG(); toast("Progress restored"); location.hash = "#today"; } catch { toast("That code doesn’t look right"); } };
