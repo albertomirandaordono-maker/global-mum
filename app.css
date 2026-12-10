@@ -141,7 +141,8 @@ textarea{min-height:120px;line-height:1.5;resize:vertical}
 .fridge.gold{border:4px solid var(--gold);box-shadow:0 0 0 3px #F6E3B4}
 .mags{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .mag{aspect-ratio:1;border-radius:14px;border:1.5px dashed #AEB5C1;display:flex;align-items:center;justify-content:center;font-family:"Bodoni Moda",Inter,sans-serif;font-weight:700;font-size:14px;color:#6B7280}
-.mag.on{background:var(--pine);border:0;transform:rotate(-6deg);box-shadow:0 3px 0 var(--pine-d)}
+.mag.on{background:none;border:0;transform:rotate(var(--tilt,-6deg)) scale(1.18);filter:drop-shadow(0 3px 3px rgba(52,48,63,.25))}
+.mag.on img{width:100%;height:100%;object-fit:contain;display:block}
 .ach{background:#fff;border-radius:14px;padding:10px 12px;opacity:.5}
 .ach.on{opacity:1;border:1.5px solid var(--gold)}
 .ach b{font-size:14px;display:block}

@@ -665,9 +665,11 @@ const COLOUR = `<svg viewBox="0 0 300 360" style="width:100%;background:#fff;bor
 function viewFridge() {
   head({}); const r = rankOf(G.xp);
   const won = isDone("exam");
-  const mags = `<div class="mag ${won ? "on" : ""}">${won ? `<svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="Christmas tree magnet"><path d="M20 4 L32 22 H26 L34 32 H6 L14 22 H8 Z" fill="#E3B04B"/><rect x="17" y="32" width="6" height="5" fill="#C64A2F"/></svg>` : "0"}</div>` + Array.from({ length: 16 }, (_, i) => `<div class="mag">${i + 1}</div>`).join("");
+  const MAGT = ["Christmas ×4"].concat(GM.journey.filter((x) => x.n > 0).map((x) => x.t));
+  const got = (k) => (k === 0 ? won : false); // later chapters: unlocked when their exam exists and is passed
+  const mags = MAGT.map((t, k) => got(k) ? `<div class="mag on" style="--tilt:${[-6, 4, -3, 7, -5][k % 5]}deg"><img src="magnets/m${String(k).padStart(2, "0")}.webp" alt="${esc(t)} magnet" title="${esc(t)}"></div>` : `<div class="mag">${k}</div>`).join("");
   $("#view").innerHTML = `<div class="stack"><div><div class="kick">Rank ${r.i + 1} · ${esc(r.name)}</div><h1>Your fridge</h1><p class="sub">${r.next ? `${r.next[0] - G.xp} XP to ${esc(r.next[1])}` : "Top rank reached!"}</p></div>
-    <div class="fridge ${G.doors[20] ? "gold" : ""} stack s"><div class="row" style="justify-content:flex-end"><div style="width:8px;height:56px;border-radius:4px;background:#B9C0CB"></div></div><div class="mags">${mags}</div><div class="center" style="font-size:12px;color:#4B5263">One magnet per stage · ${won ? 1 : 0} of 17</div></div>
+    <div class="fridge ${G.doors[20] ? "gold" : ""} stack s"><div class="row" style="justify-content:flex-end"><div style="width:8px;height:56px;border-radius:4px;background:#B9C0CB"></div></div><div class="mags">${mags}</div><div class="center" style="font-size:12px;color:#4B5263">One magnet per stage · ${MAGT.filter((t, k) => got(k)).length} of ${MAGT.length}</div></div>
     <div class="kick m">Mum achievements · ${Object.keys(G.ach).length} of ${GM.achievements.length}</div>
     <div class="grid2">${GM.achievements.map((a) => `<div class="ach ${G.ach[a.id] ? "on" : ""}"><b>${esc(a.t)}</b><span>${esc(a.d)}</span></div>`).join("")}</div>
     <div class="grid3"><div class="stat"><b>${G.best}</b><span>best streak</span></div><div class="stat"><b>${deck().length}</b><span>words</span></div><div class="stat"><b>${Object.keys(G.doors).length}</b><span>doors open</span></div></div></div>`;
