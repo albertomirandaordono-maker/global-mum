@@ -607,6 +607,7 @@ function viewCards() {
 }
 
 // ---------- Advent calendar ----------
+const DOOR_GO = { 12: ["#m/m0", "Start Meet Mei"], 13: ["#m/m1", "Go to today’s mission"], 14: ["#m/m2", "Go to today’s mission"], 15: ["#m/m3", "Go to today’s mission"], 16: ["#m/m4", "Go to today’s mission"], 17: ["#m/m5", "Go to today’s mission"], 18: ["#gym", "Go to the Grammar Gym"], 19: ["#boss/b1", "Go to the boss"], 20: ["#boss/b2", "Go to the boss"], 23: ["#cards", "Review flashcards"] };
 const ADVENT_DONE = {
   12: () => isDone("m0"), 13: () => isDone("m1"), 14: () => isDone("m2"), 15: () => isDone("m3"), 16: () => isDone("m4"), 17: () => isDone("m5"),
   18: () => G.gym >= 15, 19: () => isDone("b1"), 20: () => isDone("b2"),
@@ -660,7 +661,7 @@ function viewAdvent() {
   }
   $("#view").innerHTML = `<div class="stack"><div class="adv">${GARLAND}<div class="advhead"><div><div class="kick" style="color:var(--blue-d)">Chapter 0 · Christmas ×4</div><h1>Advent calendar</h1>${Z("圣诞倒数日历")}<p class="sub" style="color:var(--mut);margin-top:4px">One small achievement behind every door, from 12 to 25 December. Each one hides a little treat.</p>${Z("从 12 月 12 日到 25 日，每扇门后都有一个小成就和一份小惊喜。")}</div>${TREE(64)}</div><div class="doors">${doors}</div>${SCENE}</div>
     <div class="card stack s xcard"><span class="holly">${HOLLY}</span><div class="row" style="justify-content:space-between"><span class="kick">Door ${n} · ${n} Dec</span><span class="${status[1]}">${status[0]}</span></div><h2>${esc(d.t)}</h2><p style="margin:0;font-size:15px;line-height:1.5"><b>How to open it:</b> ${esc(d.how)}</p>${extra}
-    ${s === "ready" ? `<button class="btn" id="opn">Open door ${n}</button>` : ""}${treat}</div></div>`;
+    ${s === "ready" ? `<button class="btn" id="opn">Open door ${n}</button>` : ""}${s === "task" && DOOR_GO[n] ? `<a class="btn" href="${DOOR_GO[n][0]}">${DOOR_GO[n][1]} →</a>` : ""}${treat}</div></div>`;
   $$(".door").forEach((b) => (b.onclick = () => { advSel = +b.dataset.n; viewAdvent(); }));
   const c = $("#c22"); if (c) c.oninput = (e) => { G.card22 = e.target.value; saveG(); const was = s; if (was === "task" && doorState(22) === "ready") viewAdvent(); };
   const o = $("#opn"); if (o) o.onclick = () => { G.doors[n] = ymd(); activity(20); confetti(); toast(`Door ${n}: ${d.t} · +20 XP`); viewAdvent(); };
