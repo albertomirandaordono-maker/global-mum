@@ -615,7 +615,7 @@ const ADVENT_DONE = {
   12: () => isDone("m0"), 13: () => isDone("m1"), 14: () => isDone("m2"), 15: () => isDone("m3"), 16: () => isDone("m4"), 17: () => isDone("m5"),
   18: () => G.gym >= 15, 19: () => isDone("b1"), 20: () => isDone("b2"),
   21: () => Object.keys(G.days).some((d) => d >= "2026-12-21"), 22: () => (G.card22 || "").trim().split(/\s+/).filter(Boolean).length >= 15,
-  23: () => G.reviews >= 50, 24: () => Object.keys(G.days).some((d) => d >= "2026-12-24"),
+  23: () => G.reviews >= 50 || ymd() >= "2026-12-24", 24: () => Object.keys(G.days).some((d) => d >= "2026-12-24"),
   25: () => Object.keys(G.days).some((d) => d >= "2026-12-25")
 };
 function doorState(n) {
